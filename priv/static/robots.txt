@@ -1,0 +1,4 @@
+# Pnyx is a private, closed-membership deliberation space.
+# Nothing here is public; do not index or crawl.
+User-agent: *
+Disallow: /

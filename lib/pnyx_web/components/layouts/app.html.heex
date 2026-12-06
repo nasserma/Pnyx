@@ -1,0 +1,33 @@
+<.top_header
+  current_user={assigns[:current_user]}
+  votes_count={if assigns[:votes_count], do: @votes_count}
+  user_votes_count={if assigns[:user_votes_count], do: @user_votes_count}
+  page={assigns[:page]}
+  return_to={assigns[:return_to]}
+/>
+<main class={assigns[:main_padding_classes] || "px-4 pb-6 sm:px-6 lg:px-8"}>
+  <%= if assigns[:statement] && assigns[:statement].id do %>
+    <div class="mb-4 -mx-4 sm:-mx-6 lg:-mx-8">
+      <div class="px-4 py-2 bg-gray-100 text-gray-800 text-sm">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            data-copy-current-url
+            data-copy-success-label="Link copied"
+            aria-label="Share: copy page URL"
+            class={button_classes(variant: "primary", size: "md")}
+          >
+            Share
+          </button>
+        </div>
+      </div>
+    </div>
+  <% end %>
+  <div class={"mx-auto #{if assigns[:full_width], do: "max-w-7xl", else: "max-w-4xl"}"}>
+    <.flash_group flash={@flash} />
+    {@inner_content}
+  </div>
+</main>
+<%= if assigns[:page_title] && @page_title != "Welcome" do %>
+  <.footer current_user={assigns[:current_user]} />
+<% end %>

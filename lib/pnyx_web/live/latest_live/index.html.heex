@@ -1,0 +1,185 @@
+<.json_ld data={SEO.website()} />
+<div class="text-center pt-2 pb-4">
+  <div class="leading-8 text-gray-600">
+    <h1 class="text-2xl font-bold">Where does the organization stand?</h1>
+    <p class="text-lg">
+      Members vote, delegate and add positions, so the group can see where it stands.
+    </p>
+  </div>
+</div>
+
+<div class="pb-2">
+  <div class="pb-4">
+    <div class="flex items-center gap-3 pb-4">
+      <h2 class="text-lg font-bold text-gray-900">Active questions</h2>
+      <div class="h-px flex-1 bg-gray-200"></div>
+    </div>
+    <div :if={@recently_active == []} class="text-sm text-gray-500 border border-dashed border-gray-300 rounded-lg p-4">
+      No votes yet. Questions appear here as soon as members start voting.
+    </div>
+    <ul class="space-y-3">
+      <li :for={statement <- @recently_active} class="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+        <.link
+          href={~p"/question/#{statement.public_number}"}
+          class="text-sm font-semibold text-gray-900 hover:text-indigo-600"
+        >
+          {statement.title}
+        </.link>
+        <p class="mt-1 text-xs text-gray-500">
+          opened by {statement.author_name || "anonymous"} · {votes_label(statement.votes_count)}<span :if={statement.last_activity}> · last vote {last_activity(statement.last_activity)}</span>
+        </p>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<div class="pb-2">
+  <div class="flex items-center gap-3 pb-4">
+    <h2 class="text-lg font-bold text-gray-900">New questions</h2>
+    <div class="h-px flex-1 bg-gray-200"></div>
+  </div>
+
+  <div :if={@new_questions == []} class="text-sm text-gray-500 border border-dashed border-gray-300 rounded-lg p-4">
+    No questions yet. Open the first question for the group.
+    <span :if={@can_create_statement?}>
+      <.link href={~p"/question/new"} class="font-medium text-indigo-600 hover:text-indigo-500">Open a question</.link>.
+    </span>
+  </div>
+</div>
+
+<ul id="new-questions-list" phx-viewport-bottom={@has_more_questions && "load-more-questions"} class="space-y-3 pb-2">
+      <li
+        :for={question <- @new_questions}
+        id={"new-question-#{question.id}"}
+        class="bg-white border border-gray-200 rounded-lg shadow-sm p-4"
+      >
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex-1">
+            <.link
+              href={~p"/question/#{question.public_number}"}
+              class="text-sm font-semibold text-gray-900 hover:text-indigo-600"
+            >
+              {question.title}
+            </.link>
+            <p class="mt-1 text-xs text-gray-500">
+              opened by {question.author_name || "anonymous"} · {votes_label(question.opinions_count)} · opened {last_activity(question.inserted_at)}
+            </p>
+          </div>
+          <.link
+            href={~p"/h/#{question.hall}"}
+            class="shrink-0 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-200"
+          >
+            {String.replace(question.hall, "-", " ")}
+          </.link>
+        </div>
+      </li>
+    </ul>
+
+<div class="pt-6">
+  <div class="flex items-center gap-3 pb-4">
+    <h2 class="text-lg font-bold text-gray-900">Recent positions</h2>
+    <div class="h-px flex-1 bg-gray-200"></div>
+  </div>
+
+  <div :if={@cards == []} class="text-sm text-gray-500 border border-dashed border-gray-300 rounded-lg p-4 text-center">
+    No positions yet. Open a question and add the first position.
+  </div>
+
+  <ul id="latest-opinion-cards" phx-viewport-bottom={@has_more_cards && "load-more"} class="pt-2">
+    <%= for {group, group_index} <- Enum.with_index(date_groups(@cards)) do %>
+      <li
+        id={"latest-date-group-#{group_index}"}
+        class={[
+          "sticky top-0 z-10 bg-white/95 backdrop-blur-sm py-2",
+          group_index > 0 && "mt-8"
+        ]}
+      >
+        <div class="flex items-center gap-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500">{group.label}</h2>
+          <div class="h-px flex-1 bg-gray-200"></div>
+          <span class="text-xs font-medium text-gray-400">{group.count}</span>
+        </div>
+      </li>
+      <li
+        :for={card <- group.items}
+        id={"latest-card-#{card.id}"}
+        class="mt-4 bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden"
+      >
+        <div class="p-4 md:p-5">
+          <div class="mb-3">
+            <h2 class="text-lg md:text-xl font-medium text-gray-900">
+              <.link href={~p"/question/#{card.statement.public_number}"} class="hover:text-indigo-600">
+                {card.statement.title}
+              </.link>
+            </h2>
+            <p :if={card.statement.opinions_count > 0} class="text-sm text-gray-500 mt-1">
+              {card.statement.opinions_count} {if card.statement.opinions_count == 1,
+                do: "position",
+                else: "positions"}
+            </p>
+          </div>
+
+          <div class="border-t border-gray-100 pt-4 mt-2">
+            <.live_component
+              module={VoteComponent}
+              id={"newest-vote-#{card.id}"}
+              vote={card.vote}
+              author={card.vote.author}
+              statement={card.statement}
+              current_user={@current_user}
+              show_vote={true}
+              show_opinion={true}
+              liked={card.vote.opinion && card.vote.opinion.id in @liked_opinion_ids}
+              liked_opinion_ids={@liked_opinion_ids}
+              delegating?={card.vote.author_id in @delegate_ids}
+              delegable={true}
+              login_required_for_actions={true}
+              regenerating_opinion_id={nil}
+              added_at_position={:badge}
+              page={:statements_index}
+            />
+          </div>
+
+          <% votes = author_votes(@author_votes, card.vote.author_id, card.statement.id) %>
+          <div :if={votes != []} class="border-t border-gray-100 pt-4 mt-2">
+            <div class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">
+              {author_name(card.vote.author)} · questions &amp; votes
+            </div>
+            <ul class="space-y-1.5">
+              <li
+                :for={vote <- votes}
+                class="text-sm flex items-start gap-2"
+                id={"author-vote-#{card.id}-#{vote.id}"}
+              >
+                <span class={answer_badge(vote.answer)}>
+                  {answer_label(vote.answer)}
+                </span>
+                <span>
+                  <.link
+                    href={~p"/question/#{vote.statement.public_number}"}
+                    class="text-gray-700 hover:text-indigo-600"
+                  >
+                    {vote.statement.title}
+                  </.link>
+                  <%= if vote.opinion && Opinion.display_date(vote.opinion) do %>
+                    <span class="text-xs text-gray-400">
+                      ({Opinion.display_date(vote.opinion)})
+                    </span>
+                  <% end %>
+                </span>
+              </li>
+            </ul>
+            <div class="pt-2">
+              <.link
+                href={author_path(card.vote.author)}
+                class="text-xs text-gray-500 hover:text-indigo-600"
+              >
+                See all of {author_name(card.vote.author)}'s questions &amp; votes
+              </.link>
+            </div>
+          </div>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+</div>

@@ -1,0 +1,89 @@
+<div class="container">
+  <h1 class="text-xl">Privacy Policy</h1>
+  <p>Last updated: 2026/11/15</p>
+  <p class="pt-4">
+    This is a members-only platform run by <%= @legal_host %>. This policy is short on
+    purpose: we collect almost nothing, and we say exactly what that is.
+  </p>
+
+  <p class="pt-6"><b>What we collect</b></p>
+  <p>Only what you give us or the platform needs to run:</p>
+  <ul class="list-disc pl-6">
+    <li>
+      Your identity, provided by the login method you choose (for example your
+      name, email address, and ORCID iD). We see no passwords from external providers.
+    </li>
+    <li>
+      Your contributions: questions, positions, votes, and delegation
+      choices (whom you delegate to and who delegates to you).
+    </li>
+    <%= if @legal_log_retention do %>
+      <li>Server logs kept <%= @legal_log_retention %> and deleted automatically.</li>
+    <% else %>
+      <li>Server logs kept only for operating the service and diagnosing faults.</li>
+    <% end %>
+  </ul>
+
+  <p class="pt-4"><b>What we do not collect</b></p>
+  <ul class="list-disc pl-6">
+    <li>No analytics, no tracking, no advertising, no profiling.</li>
+    <li>No cookies beyond the session cookie and MCP session cookie required to operate.</li>
+    <li>No third-party trackers or scripts of any kind.</li>
+  </ul>
+
+  <p class="pt-4"><b>What leaves this server</b></p>
+  <p>Nothing of yours, except:</p>
+  <ul class="list-disc pl-6">
+    <li>The identity exchange with the login provider you yourself chose.</li>
+    <li>Email the service sends you (account and operational notices).</li>
+    <li>
+      Nothing is sold, rented, shared, or transferred to anyone, ever, for any
+      commercial purpose. There is no advertising relationship to satisfy.
+    </li>
+  </ul>
+
+  <p class="pt-4"><b>Retention</b></p>
+  <ul class="list-disc pl-6">
+    <li>
+      Your data lives only while your account does. Account removal is
+      operator-mediated — you request it from the instance administrator
+      (see the contact address at the end of this page); the operator then
+      removes the account, deleting your account record. Delegation links
+      reference your public author profile rather than your account, so
+      account removal does not by itself delete your delegation links —
+      when you request removal, ask the instance administrator what their
+      process does with those and with your contributions.
+    </li>
+    <li>
+      Your contributed questions and positions may remain visible as
+      organizational record but become unlinked from your account.
+    </li>
+    <%= if @legal_backup_retention do %>
+      <li>Backups rotate off within <%= @legal_backup_retention %>.</li>
+    <% else %>
+      <li>Backups rotate off; the rotation window is set by the instance operators.</li>
+    <% end %>
+  </ul>
+
+  <p class="pt-4"><b>Your controls</b></p>
+  <ul class="list-disc pl-6">
+    <li>You can edit or delete your contributions.</li>
+    <li>You can request account removal from the instance administrator at any time; removal is complete, not a flag.</li>
+    <li>You can see your delegates and who delegates to you at any time.</li>
+  </ul>
+
+  <p class="pt-4"><b>Access, application, and security logs</b></p>
+  <p>
+    Logs exist for keeping the service running and diagnosing faults; they are not analytics.
+    Rate-limit identifiers are SHA-256 hashed before storage and are retained for up to 7 days.
+  </p>
+
+  <p class="pt-4"><b>Security</b></p>
+  <p>
+    Reasonable technical measures protect the data; access is restricted to the
+    instance operators. If a breach ever exposes member data, members will be told.
+  </p>
+
+  <p class="pt-4"><b>Contact</b></p>
+  <p>Questions about this policy: contact <%= @legal_contact %>.</p>
+</div>

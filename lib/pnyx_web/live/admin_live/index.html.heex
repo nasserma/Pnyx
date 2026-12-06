@@ -1,0 +1,64 @@
+<div class="max-w-3xl mx-auto py-6 px-4">
+  <h1 class="text-2xl font-semibold mb-2">Admin</h1>
+
+  <p class="text-sm text-gray-700 mb-8">
+    Operator administration for this instance. Each section below opens its
+    own page.
+  </p>
+
+  <ul class="space-y-4">
+    <li
+      id="admin-section-question-approvals"
+      class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+    >
+      <h2 class="text-lg font-semibold text-gray-900">
+        <.link href={~p"/admin/questions"} class="hover:underline">Question Approvals</.link>
+      </h2>
+      <p class="mt-1 text-sm text-gray-600">
+        Questions held by the similarity check, waiting for an operator
+        decision.
+      </p>
+    </li>
+
+    <li
+      id="admin-section-uncategorized"
+      class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+    >
+      <h2 class="text-lg font-semibold text-gray-900">
+        <.link href={~p"/admin/uncategorized"} class="hover:underline">Uncategorized</.link>
+        <span id="uncategorized-count" class="ml-2 text-sm font-normal text-gray-500">
+          {@uncategorized_count}
+        </span>
+      </h2>
+      <p class="mt-1 text-sm text-gray-600">
+        Questions whose author found no fitting category, waiting to be moved
+        into a hall.
+      </p>
+    </li>
+
+    <li
+      id="admin-section-membership-approvals"
+      class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+    >
+      <h2 class="text-lg font-semibold text-gray-900">
+        <.link href={~p"/admin/approvals"} class="hover:underline">Membership Approvals</.link>
+      </h2>
+      <p class="mt-1 text-sm text-gray-600">
+        Registrations waiting for an operator decision on membership.
+      </p>
+    </li>
+
+    <li
+      id="admin-section-operators"
+      class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+    >
+      <h2 class="text-lg font-semibold text-gray-900">
+        <.link href={~p"/admin/operators"} class="hover:underline">Operators</.link>
+      </h2>
+      <p class="mt-1 text-sm text-gray-600">
+        The people who administer this instance, with the controls to add or
+        remove the role.
+      </p>
+    </li>
+  </ul>
+</div>

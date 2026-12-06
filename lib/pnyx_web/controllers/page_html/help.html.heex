@@ -1,0 +1,173 @@
+<div class="bg-white">
+  <div class="mx-auto max-w-4xl space-y-8 px-6 py-16 sm:py-24 lg:px-8">
+    <header>
+      <h1 id="help-heading" class="text-2xl font-bold leading-10 tracking-tight text-gray-900">
+        Help
+      </h1>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        This page explains how to take part. Every page named here opens after you sign in.
+      </p>
+    </header>
+
+    <section id="signing-in" class="pt-8 border-t border-gray-900/10">
+      <h2 class="text-lg font-semibold text-gray-900">Signing in and joining</h2>
+      <p class="mt-2 text-base leading-7 text-gray-600">
+        Sign in with an identity provider the instance offers, for example ORCID. There are no
+        passwords. Your first sign-in creates your account.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        The provider does not pass your email address to the instance, so you are asked for it
+        after signing in. Confirm it with the six-digit code the instance sends to that address.
+        The code is valid for one day; if no email arrives, use the Send a new code link on the
+        same page.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        Once your address is confirmed, the instance either admits you at once or places your
+        registration on a waiting list. An operator decides, and you may have to sign in again
+        later to learn the outcome. Until you are admitted you cannot take part.
+      </p>
+    </section>
+
+    <section id="asking-a-question" class="pt-8 border-t border-gray-900/10">
+      <h2 class="text-lg font-semibold text-gray-900">Asking a question</h2>
+      <p class="mt-2 text-base leading-7 text-gray-600">
+        Any member can open a question. Use the New question button on the question list. Give
+        the question a clear title and choose the category that fits, or uncategorized when
+        nothing fits; an operator reviews uncategorized questions and files them into proper
+        categories.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        Every question has a permanent address of the form
+        <code class="rounded bg-gray-100 px-1 py-0.5 text-sm">{"/question/<number>"}</code>, where
+        the number is a random nine-digit number. It carries no meaning and cannot be used to
+        count or guess the questions on the instance.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        When you submit a question, its text is compared with earlier questions. If it closely
+        resembles one, the question is held for an operator's approval and does not open for
+        voting yet. The page says Waiting for approval and names the earlier question it
+        resembles. If an operator declines it, the page says Not approved; change the text and
+        submit it again from that page. The comparison runs in the instance's database, and
+        nothing is sent anywhere.
+      </p>
+    </section>
+
+    <section id="voting-and-positions" class="pt-8 border-t border-gray-900/10">
+      <h2 class="text-lg font-semibold text-gray-900">Voting and writing a position</h2>
+      <p class="mt-2 text-base leading-7 text-gray-600">
+        Vote For, Against or Abstain on a question. Your vote is counted in the question's
+        tallies. Your name appears on the question page beside your vote when you add a position
+        to it; a bare vote appears in the tallies only. While the question is open you can change
+        your vote or clear it.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        You may write one position per question, and only after you have voted on it. State where
+        you stand and why. Links in your position text render as ordinary links. Pnyx does not
+        check facts. A position is a single statement: replies are not part of the tool.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        Counts and tallies are indicative. They show where the group stands and bind no one.
+      </p>
+    </section>
+
+    <section id="voting-period" class="pt-8 border-t border-gray-900/10">
+      <h2 class="text-lg font-semibold text-gray-900">The voting period</h2>
+      <p class="mt-2 text-base leading-7 text-gray-600">
+        Every question has a voting period of at least two weeks. The person who poses it may
+        choose a longer period, and the question page shows the end date.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        When the period ends the question is frozen: no vote, position or like can be added,
+        changed or removed, and the question text stays as it is. Only an operator can move the
+        end time, and moving it into the future opens the question for writing again.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        The text of a question also stops changing as soon as it carries a vote or a position,
+        because other members have already taken part. The page says so in place of the Edit
+        control.
+      </p>
+    </section>
+
+    <section id="delegation" class="pt-8 border-t border-gray-900/10">
+      <h2 class="text-lg font-semibold text-gray-900">Delegation</h2>
+      <p class="mt-2 text-base leading-7 text-gray-600">
+        Delegation lets your voting weight on questions follow a member you trust while you keep
+        control. It is standing: it covers all questions, and there is no per-question
+        delegation. To depart from your delegate on one question, vote on that question yourself.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        From another member's profile page, the Delegate button makes that member your delegate;
+        the button then reads Remove delegate. A standing delegation runs for four months, and
+        the term starts again when you delegate anew or press Renew on your profile page.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        Your profile page lists who you delegate to under My delegates, with the renewal term and
+        a Remove control, and who delegates to you under Who delegates to you.
+        <code class="rounded bg-gray-100 px-1 py-0.5 text-sm">/delegations</code> redirects to
+        that part of your profile.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        Your own vote always wins: a vote you cast directly on a question counts as yours and
+        your delegate's vote does not count for you there. Weight is one level, so a delegate of
+        your delegate never reaches you. If others have delegated to you and you delegate
+        onward, their delegations to you are cancelled, and you are told how many first. Setting
+        a new delegation replaces the previous one; it does not stack.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        An operator can switch delegation off for the whole instance. When the delegation
+        controls are not on your screen, delegation is off.
+      </p>
+    </section>
+
+    <section id="your-profile" class="pt-8 border-t border-gray-900/10">
+      <h2 class="text-lg font-semibold text-gray-900">Your profile page</h2>
+      <p class="mt-2 text-base leading-7 text-gray-600">
+        Your profile page shows your display name, your short bio, your location and the identity
+        provider you signed in with, which also appears beside your contributions. Account
+        removal and changes to your role go through an operator.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        On your own profile page, the section Email and account shows the address the instance
+        uses to mail you and lets you change it. Enter a new address, then enter the six-digit
+        code sent to that address. The old address stays in use until the code is confirmed, and
+        an address that another account already uses is refused. No other member can see this
+        section.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        The same section holds your choices for email about questions. No email is sent until you
+        choose a frequency: daily, weekly or biweekly. Each email lists the questions whose
+        voting is still open, ordered by activity, by closing date or both, as you choose. You
+        can also include the questions whose voting ended since the previous email, each with
+        its outcome.
+      </p>
+    </section>
+
+    <section id="held-questions" class="pt-8 border-t border-gray-900/10">
+      <h2 class="text-lg font-semibold text-gray-900">Where to find held questions</h2>
+      <p class="mt-2 text-base leading-7 text-gray-600">
+        A question of yours that is waiting for approval, or that an operator declined, stays on
+        your own profile page under Held questions, with its state beside the title. Open it from
+        that list to read it, and change and submit a declined question again from its page.
+      </p>
+    </section>
+
+    <section id="questions-people-ask" class="pt-8 border-t border-gray-900/10">
+      <h2 class="text-lg font-semibold text-gray-900">Questions people ask</h2>
+      <PnyxWeb.Components.FaqEntries.faq_entries />
+    </section>
+
+    <section id="getting-help" class="pt-8 border-t border-gray-900/10">
+      <h2 class="text-lg font-semibold text-gray-900">How to ask for help</h2>
+      <p class="mt-2 text-base leading-7 text-gray-600">
+        The Contact page sends a message to the operators when the instance has a contact inbox
+        configured. When it has none, the page says that the form cannot deliver; that is
+        deliberate, not a fault.
+      </p>
+      <p class="mt-4 text-base leading-7 text-gray-600">
+        If that door is closed to you, ask the person who runs the instance for your organization
+        directly. Account removal, role changes, and corrections to content you cannot edit
+        yourself go the same way.
+      </p>
+    </section>
+  </div>
+</div>

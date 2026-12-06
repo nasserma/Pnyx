@@ -1,0 +1,18 @@
+<div class="py-4 text-lg font-semibold text-center bg-blue-100">Welcome to Pnyx!</div>
+
+<p class="pt-6">Welcome to the organization's Pnyx. You can:</p>
+<ul class="list-disc pl-5">
+  <li>vote on open questions and see where the group stands (a vote is counted in the tallies; your name shows on the question page next to your vote when you add a position to it).</li>
+  <li>
+    add your own position to any question, with an optional link to supporting material.
+  </li>
+  <li>
+    delegate your vote to one colleague you trust. On a question you do not vote on yourself, your weight follows your delegate's vote; a vote of your own overrides the delegation there. Change your delegate anytime.
+  </li>
+</ul>
+
+<.simple_form for={@form} id="user-form" phx-submit="save">
+  <:actions>
+    <.button phx-disable-with="Saving...">Start</.button>
+  </:actions>
+</.simple_form>

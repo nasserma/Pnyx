@@ -1,0 +1,344 @@
+<.json_ld :if={@quote_json_ld} data={@quote_json_ld} />
+<h1 class="sr-only">Position by {@opinion.author.name}</h1>
+<%= if @parent_opinion do %>
+  <div class="pb-6">
+    <.link href={~p"/c/#{@parent_opinion.id}"}>
+      <img
+        src="/images/arrow-left.svg"
+        alt="Arrow left"
+        class="h-5 w-5 inline"
+      />
+    </.link>
+    Position
+  </div>
+<% end %>
+
+<%= if @editing_opinion_id == @opinion.id do %>
+  <.live_component
+    module={PnyxWeb.OpinionEditComponent}
+    id={"edit_#{@opinion.id}"}
+    opinion={@opinion}
+    current_user={@current_user}
+    show_content_label={false}
+    show_author={true}
+    show_statement_positions={true}
+  />
+<% else %>
+  <.live_component
+    module={OpinionComponent}
+    id={@opinion.id}
+    opinion={@opinion}
+    current_user={@current_user}
+    delegating={@delegating}
+    statement={nil}
+    liked={@opinion.id in @liked_opinion_ids}
+    page={:opinion_show}
+    editing_opinion_id={@editing_opinion_id}
+  />
+<% end %>
+
+<%= if @opinion.statements != [] do %>
+  <h2 class="pb-2">Policy proposals and claims</h2>
+  <div class="bg-gray-100 rounded-md p-4 mb-6">
+    <%= for statement <- @opinion.statements do %>
+      <div class="mb-3 last:mb-0" data-testid={"statement-verify-#{statement.id}"}>
+        <div class="flex items-center justify-between">
+          <.link href={~p"/question/#{statement.public_number}"} class="underline">
+            {statement.title}
+          </.link>
+          <%= if Permissions.can_edit_opinion?(@opinion, @current_user) do %>
+            <button
+              phx-click="remove-from-statement"
+              phx-value-statement_id={statement.id}
+              data-confirm="Remove this position from the question?"
+              class="ml-2 text-xs text-red-600 hover:text-red-800"
+            >
+              Remove
+            </button>
+          <% end %>
+        </div>
+        <div class="flex items-center gap-2 mt-1 text-sm">
+          <span
+            :if={statement.author_vote}
+            class={vote_answer_class(statement.author_vote.answer)}
+          >
+            {vote_answer_label(statement.author_vote.answer)}
+          </span>
+        </div>
+        <div
+          :if={@opinion.source_url}
+          class="relative mt-2 space-y-3 border-l border-gray-200 pl-3"
+        >
+          <div>
+            <div class="mb-1 flex items-center gap-2 text-xs">
+              <span class="w-56 shrink-0 font-semibold text-gray-600">
+                Question relation verification history
+              </span>
+              <%= if Permissions.can_verify_opinion?(@current_user) do %>
+                <button
+                  type="button"
+                  phx-click="toggle-dropdown"
+                  phx-target={"#agg-opinion-#{@opinion.id}-#{statement.id}"}
+                  class={[
+                    "inline-flex items-center rounded px-2 py-0.5 font-medium cursor-pointer",
+                    verification_status_badge_class(relation_verification_status(statement))
+                  ]}
+                  title="Change quote, question relation, and vote answer verifications"
+                  data-testid={"statement-relation-verification-badge-#{statement.id}"}
+                >
+                  {verification_status_label(relation_verification_status(statement))}
+                </button>
+              <% else %>
+                <span class={[
+                  "inline-flex items-center rounded px-2 py-0.5 font-medium",
+                  verification_status_badge_class(relation_verification_status(statement))
+                ]}>
+                  {verification_status_label(relation_verification_status(statement))}
+                </span>
+              <% end %>
+              <.verification_report_link
+                opinion_id={@opinion.id}
+                subject="relevance"
+                statement_title={statement.title}
+                testid={"statement-relation-report-#{statement.id}"}
+              />
+            </div>
+            <.verification_history
+              :if={statement.relation_verifications != []}
+              verifications={statement.relation_verifications}
+              title="Question relation comments"
+              title_tag="h3"
+              title_class="sr-only"
+              entries_class="space-y-1"
+            />
+            <div :if={statement.relation_verifications == []} class="text-xs text-gray-600">
+              No question relation verification comments yet.
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-1 flex items-center gap-2 text-xs">
+              <span class="w-56 shrink-0 font-semibold text-gray-600">
+                Vote inference verification history
+              </span>
+              <.link
+                :if={
+                  statement.author_vote && statement.author_vote.opinion_id &&
+                    statement.author_vote.opinion_id != @opinion.id
+                }
+                href={~p"/c/#{statement.author_vote.opinion_id}"}
+                class="underline"
+                data-testid={"latest-vote-opinion-#{statement.id}"}
+              >
+                Latest position
+              </.link>
+              <%= if Permissions.can_verify_opinion?(@current_user) do %>
+                <button
+                  type="button"
+                  phx-click="toggle-dropdown"
+                  phx-target={"#agg-opinion-#{@opinion.id}-#{statement.id}"}
+                  class={[
+                    "inline-flex items-center rounded px-2 py-0.5 font-medium cursor-pointer",
+                    verification_status_badge_class(vote_verification_status(statement))
+                  ]}
+                  title="Change quote, question relation, and vote answer verifications"
+                  data-testid={"vote-answer-verification-badge-#{statement.id}"}
+                >
+                  {verification_status_label(vote_verification_status(statement))}
+                </button>
+              <% else %>
+                <span class={[
+                  "inline-flex items-center rounded px-2 py-0.5 font-medium",
+                  verification_status_badge_class(vote_verification_status(statement))
+                ]}>
+                  {verification_status_label(vote_verification_status(statement))}
+                </span>
+              <% end %>
+              <.verification_report_link
+                opinion_id={@opinion.id}
+                subject="vote"
+                statement_title={statement.title}
+                testid={"vote-inference-report-#{statement.id}"}
+              />
+            </div>
+            <.verification_history
+              :if={statement.vote_verifications != []}
+              verifications={statement.vote_verifications}
+              title="Vote answer comments"
+              title_tag="h3"
+              title_class="sr-only"
+              entries_class="space-y-1"
+            />
+            <div :if={statement.vote_verifications == []} class="text-xs text-gray-600">
+              <%= if statement.author_vote do %>
+                No vote answer verification comments yet.
+              <% else %>
+                No vote to verify yet.
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<%= if @verifications != [] || (quote?(@opinion) && Permissions.can_verify_opinion?(@current_user)) do %>
+  <div class="mb-6">
+    <div class="mb-2 flex items-center gap-2">
+      <h2 class="text-sm font-semibold text-gray-700">
+        Quote authenticity verification history
+      </h2>
+      <.verification_report_link
+        opinion_id={@opinion.id}
+        subject="quote"
+        testid="quote-authenticity-report"
+      />
+    </div>
+    <.verification_history
+      :if={@verifications != []}
+      verifications={@verifications}
+      title="Quote authenticity comments"
+      title_tag="h3"
+      title_class="sr-only"
+      entries_class="space-y-2"
+    />
+    <div :if={@verifications == []} class="text-xs text-gray-500">
+      No quote authenticity verification comments yet.
+    </div>
+  </div>
+<% end %>
+
+<%!-- Stage 1 comment policy: replies are disabled. The reply composer and its
+     "replying to" header are removed; existing child threads below stay readable. --%>
+
+<div class="mt-6">
+  <%= if @child_opinions != [] do %>
+    <h2 class="text-lg font-semibold mb-4">Comments</h2>
+  <% end %>
+  <%= for child_opinion <- @child_opinions do %>
+    <div class="pt-6 mb-4 pl-4 border-l-2 border-gray-200">
+      <%= if @editing_opinion_id == child_opinion.id do %>
+        <.live_component
+          module={PnyxWeb.OpinionEditComponent}
+          id={"edit_#{child_opinion.id}"}
+          opinion={child_opinion}
+          current_user={@current_user}
+          show_content_label={false}
+          show_author={true}
+          show_statement_positions={false}
+        />
+      <% else %>
+        <.live_component
+          module={OpinionComponent}
+          id={child_opinion.id}
+          opinion={child_opinion}
+          current_user={@current_user}
+          delegating={@child_opinions_delegations[child_opinion.author_id]}
+          statement={nil}
+          opinable={true}
+          liked={child_opinion.id in @liked_opinion_ids}
+          page={:opinion_show}
+          editing_opinion_id={@editing_opinion_id}
+        />
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<section
+  :if={@other_opinion_votes != []}
+  id="other-opinions"
+  class="mt-12 border-t border-gray-200 pt-8"
+>
+  <div class="flex items-center justify-between gap-4">
+    <h2 class="text-xl font-semibold text-gray-900">
+      Other positions from {@opinion.author.name || "this author"}
+    </h2>
+    <.link
+      href={SEO.author_path(@opinion.author)}
+      class="shrink-0 text-sm font-semibold text-indigo-600 hover:text-indigo-500"
+    >
+      See all <span aria-hidden="true">→</span>
+    </.link>
+  </div>
+
+  <div class="mt-4 grid gap-4 lg:grid-cols-3">
+    <article
+      :for={vote <- @other_opinion_votes}
+      data-testid="other-opinion"
+      class="flex h-full flex-col rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
+    >
+      <div class="flex items-center gap-3">
+        <.link href={SEO.author_path(@opinion.author)} class="shrink-0">
+          <img
+            src={@opinion.author.profile_image_url || "/images/human-avatar.svg"}
+            alt={@opinion.author.name || "Author"}
+            class="h-10 w-10 rounded-full object-cover"
+          />
+        </.link>
+        <div class="min-w-0">
+          <.link
+            href={SEO.author_path(@opinion.author)}
+            class="block truncate font-semibold text-gray-900 hover:text-indigo-600"
+          >
+            {@opinion.author.name || "Anonymous"}
+          </.link>
+          <span class={["text-sm", vote_answer_class(vote.answer)]}>
+            {vote_answer_label(vote.answer)}
+          </span>
+        </div>
+      </div>
+
+      <.link
+        href={~p"/question/#{vote.statement.public_number}"}
+        class="mt-4 block text-sm font-semibold leading-5 text-gray-900 hover:text-indigo-600"
+      >
+        {vote.statement.title}
+      </.link>
+
+      <div class="mt-3 text-sm leading-6 text-gray-600">
+        <.live_component
+          module={VoteComponent}
+          id={"other-opinion-#{vote.id}"}
+          statement={vote.statement}
+          vote={vote}
+          author={@opinion.author}
+          current_user={@current_user}
+          show_vote={false}
+          show_opinion={true}
+          liked={vote.opinion.id in @liked_opinion_ids}
+          liked_opinion_ids={@liked_opinion_ids}
+          delegating?={false}
+          delegable={false}
+          regenerating_opinion_id={nil}
+          page={:author_show}
+        />
+      </div>
+    </article>
+  </div>
+</section>
+
+<section :if={@other_authors != []} id="other-authors" class="pt-10 pb-6">
+  <h2 class="text-xl font-semibold text-gray-900">Other authors to follow</h2>
+  <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <.link
+      :for={author <- @other_authors}
+      href={SEO.author_path(author)}
+      data-testid="other-author"
+      class="flex gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:border-indigo-200 hover:shadow-md"
+    >
+      <img
+        src={author.profile_image_url || "/images/human-avatar.svg"}
+        alt={author.name || "Author"}
+        class="h-12 w-12 shrink-0 rounded-full object-cover"
+      />
+      <span class="min-w-0">
+        <span class="block font-semibold text-gray-900">{author.name}</span>
+        <span :if={author.bio || author.description} class="mt-1 block text-sm text-gray-600">
+          {author.bio || author.description}
+        </span>
+      </span>
+    </.link>
+  </div>
+</section>

@@ -1,0 +1,103 @@
+<div class="max-w-5xl mx-auto py-6 px-4">
+  <h1 class="text-2xl font-semibold mb-2">Uncategorized</h1>
+
+  <p class="text-sm text-gray-700 mb-6">
+    Questions whose author picked <span class="font-medium">Uncategorized</span> — no configured
+    category fit. Move each one into a hall so nobody is left talking in an empty room. If several
+    questions cluster on a theme no hall covers, that cluster is the evidence for proposing a new
+    category. Sensitive items are not a categorisation question: escalate those to the owner for
+    confidentiality triage instead of filing them into a public hall.
+  </p>
+
+  <p class="text-sm mb-6">
+    <.link href={~p"/admin/approvals"} class="text-indigo-600 hover:underline">
+      Membership Approvals →
+    </.link>
+  </p>
+
+  <%= if @statements == [] do %>
+    <div id="uncategorized-empty-state" class="rounded-lg border border-gray-200 bg-white p-6">
+      <p class="text-gray-900 font-medium mb-1">Nothing waiting for review.</p>
+      <p class="text-sm text-gray-600">
+        Every question currently has a real category. When a member picks Uncategorized, it lands
+        here for you to re-categorise or escalate.
+      </p>
+    </div>
+  <% else %>
+    <div class="mb-3 text-sm text-gray-700">
+      {@count} {if @count == 1, do: "question", else: "questions"} waiting for review.
+    </div>
+
+    <div class="space-y-4">
+      <div
+        :for={statement <- @statements}
+        id={"uncategorized-statement-#{statement.id}"}
+        class="border rounded p-4 bg-white shadow-sm"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <.link
+              href={~p"/question/#{statement.public_number}"}
+              class="text-lg font-medium text-gray-900 hover:text-indigo-600"
+            >
+              {statement.title}
+            </.link>
+            <div class="text-sm text-gray-600 mt-1">
+              Halls: {Enum.join(statement_hall_names(statement), ", ")}
+              · Added {statement.inserted_at}
+            </div>
+          </div>
+          <div class="text-xs text-gray-500">
+            #{statement.id}
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <button
+            :if={@recategorizing_id != statement.id}
+            id={"recategorize-#{statement.id}"}
+            phx-click="pick-hall"
+            phx-value-id={statement.id}
+            class="px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700 text-sm"
+          >
+            Re-categorize
+          </button>
+
+          <div :if={@recategorizing_id == statement.id} class="flex flex-wrap items-center gap-2">
+            <form id={"recategorize-form-#{statement.id}"} phx-submit="recategorize">
+              <input type="hidden" name="statement_id" value={statement.id} />
+              <label class="sr-only" for={"hall-select-#{statement.id}"}>Move to hall</label>
+              <select
+                id={"hall-select-#{statement.id}"}
+                name="hall"
+                class="rounded-lg border-gray-300 py-1.5 pl-3 pr-8 text-sm text-gray-700 focus:border-indigo-500 focus:ring-indigo-500"
+              >
+                <option
+                  :for={hall <- destination_halls(@halls, @uncategorized_hall)}
+                  value={hall.name}
+                  selected={@selected_hall == hall.name}
+                >
+                  {String.replace(hall.name, "-", " ")}
+                </option>
+              </select>
+              <button
+                id={"confirm-recategorize-#{statement.id}"}
+                type="submit"
+                class="ml-2 px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700 text-sm"
+              >
+                Move question
+              </button>
+            </form>
+            <button
+              id={"cancel-recategorize-#{statement.id}"}
+              phx-click="cancel-recategorize"
+              class="px-3 py-1 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>

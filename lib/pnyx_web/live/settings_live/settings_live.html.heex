@@ -1,0 +1,66 @@
+<h1 class="text-2xl font-bold">
+  Settings
+</h1>
+
+<div class="pt-4">
+  <.link
+    href={~p"/log_out"}
+    method="delete"
+    class={["mt-4", button_classes(variant: "primary", size: "md")]}
+  >
+    Log out
+  </.link>
+</div>
+<.simple_form for={@form} id="author-form" phx-change="validate" phx-submit="save">
+  <.input
+    field={@form[:username]}
+    label="Pnyx username"
+    placeholder="your_username"
+  />
+  <p class="-mt-4 text-sm text-zinc-500">
+    Your profile URL will be /@your_username. Use 5–15 lowercase letters,
+    numbers, or underscores.
+  </p>
+
+  <%= if :name in profile_allowed_fields(@current_user) do %>
+    <.input field={@form[:name]} label="Name" />
+    <.input field={@form[:bio]} label="One-line bio" />
+  <% else %>
+    <div>
+      <ul class="text-sm">
+        <li>Name: {@current_user.author.name}</li>
+        <li>Bio: {@current_user.author.bio}</li>
+      </ul>
+
+      <div class="pt-2">
+        This instance manages names and bios itself, so they are read-only here;
+        there is no self-service way to change them on this instance.
+      </div>
+    </div>
+  <% end %>
+
+  <.input
+    type="select"
+    field={@form[:country_id]}
+    label="Country"
+    prompt="Select your country"
+    options={@country_options}
+  />
+
+  <:actions>
+    <.button phx-disable-with="Saving...">Save</.button>
+  </:actions>
+</.simple_form>
+
+<section class="mt-10 border-t border-zinc-200 pt-8">
+  <h2 class="text-xl font-semibold">Password login</h2>
+  <p class="mt-1 text-sm text-zinc-600">
+    <%= if @current_user.hashed_password do %>
+      A password is set for your account (operator-managed).
+    <% else %>
+      Passwords are not used on this site. Log in through your organization's provider.
+    <% end %>
+  </p>
+  <%!-- "Set/Change password" button retired 2026-10-04 with local signup;
+       password management is an operator out-of-band activity. --%>
+</section>

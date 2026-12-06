@@ -1,0 +1,557 @@
+<.json_ld :if={@author.name} data={SEO.person(@author, SEO.author_url(@author))} />
+<.header>
+  <span class="inline-flex items-center gap-2 flex-wrap">
+    <img
+      :if={@author.profile_image_url}
+      src={@author.profile_image_url}
+      alt={@author.name || "Anonymous"}
+      class="h-14 w-14 rounded-full object-cover"
+    />
+    <span>{@author.name || "Anonymous"}</span>
+    <span
+      :if={@author.twitter_username || @author.wikipedia_url}
+      class="inline-flex items-center gap-1"
+    >
+      <%= if @author.twitter_username do %>
+        <.link
+          navigate={"https://x.com/" <> @author.twitter_username}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={"Open X profile for " <> @author.twitter_username}
+          class="inline-flex items-center rounded-sm p-1 hover:bg-gray-100"
+        >
+          <img src="/images/x.svg" alt="X" class="h-4 w-4" />
+        </.link>
+      <% end %>
+      <%= if @author.wikipedia_url do %>
+        <.link
+          navigate={@author.wikipedia_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open Wikipedia page"
+          class="inline-flex items-center rounded-sm p-1 hover:bg-gray-100"
+        >
+          <img src="/images/wikipedia.svg" alt="Wikipedia" class="h-4 w-4" />
+        </.link>
+      <% end %>
+    </span>
+  </span>
+  <:actions>
+    <%= unless @author_has_user? do %>
+      <.link
+        navigate={~p"/faq#my-profile"}
+        class="hidden md:inline-block text-xs hover:underline text-sm pr-2"
+      >
+        I am this person!
+      </.link>
+    <% end %>
+    <%= if @current_user && @current_user.author_id == @author.id do %>
+      <.link
+        patch={~p"/settings"}
+        phx-click={JS.push_focus()}
+        class="phx-submit-loading:opacity-75 rounded-lg bg-zinc-900 hover:bg-zinc-700 py-2 px-3 text-sm font-semibold leading-6 text-white active:text-white/80"
+      >
+        Settings
+      </.link>
+    <% else %>
+      <%= if delegation_enabled?() do %>
+        <Tooltip.delegation assigns={assigns} />
+        <.link phx-click="toggle-delegate" phx-value-author_id={@author.id}>
+          <%= if @delegating? do %>
+            <span class="rounded-lg border-2 border-zinc-900 bg-transparent px-3 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-900 hover:text-white transition-colors duration-200">
+              Remove delegate
+            </span>
+          <% else %>
+            <span class="phx-submit-loading:opacity-75 rounded-lg bg-zinc-900 hover:bg-zinc-700 py-2 px-3 text-sm font-semibold leading-6 text-white active:text-white/80">
+              Delegate
+            </span>
+          <% end %>
+        </.link>
+      <% end %>
+    <% end %>
+  </:actions>
+</.header>
+
+<div>
+  <div>{@author.bio || @author.description}</div>
+
+  <div
+    :if={@author_user && @author_user.orcid_id}
+    data-testid="author-orcid"
+    class="pt-2 text-sm text-gray-600"
+  >
+    ORCID:
+    <.link
+      href={"https://orcid.org/" <> @author_user.orcid_id}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={"Open ORCID profile for " <> (@author.name || "this member")}
+      class="inline-flex items-center gap-1 text-[#A6CE39] hover:underline"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true">
+        <circle cx="128" cy="128" r="128" fill="#A6CE39" />
+        <path
+          fill="#fff"
+          d="M86.3 186.2H70.9V79.1h15.4v48.4c0 0 0 0 0 0s0 0 0 0V186.2zM112.5 79.1h15.4v107.1h-15.4V79.1z M173.9 186.2h-15.4V79.1h16.4c16.5 0 29.9 13.4 29.9 29.9v47.3c0 16.5-13.4 29.9-29.9 29.9H173.9V186.2z"
+        />
+      </svg>
+      {@author_user.orcid_id}
+    </.link>
+  </div>
+
+  <div
+    :if={@halls != []}
+    class="pt-2 text-sm text-gray-600 flex flex-wrap gap-x-2 gap-y-1"
+  >
+    <span class="text-gray-500">Speaks on:</span>
+    <%= for {hall_name, _count} <- Enum.take(Enum.reject(@halls, fn {name, _} -> name == "all" end), 5) do %>
+      <.link href={~p"/h/#{hall_name}"} class="hover:text-indigo-600 underline">
+        {StringUtils.titleize_hall(hall_name)}
+      </.link>
+    <% end %>
+  </div>
+
+  <.link
+    navigate={~p"/faq#my-profile"}
+    class="md:hidden text-xs hover:underline text-sm pr-2"
+  >
+    I am this person!
+  </.link>
+
+  <div class="pt-6 space-y-2">
+    <%= if Authors.country_name(@author) || @author.location do %>
+      <div class="text-sm text-gray-600">
+        Location: {Authors.country_name(@author) || @author.location}
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<section :if={@delegators != []} id="delegators" class="pt-6">
+  <h2 class="text-lg font-semibold text-gray-900">
+    Who delegates to {@author.name || "this member"}
+  </h2>
+  <p class="mt-1 text-sm text-gray-600">
+    These members chose to vote through {@author.name || "this member"} on questions where they
+    don't vote directly.
+  </p>
+  <ul class="mt-3 flex flex-wrap gap-2">
+    <li :for={delegator <- @delegators}>
+      <.link
+        href={author_path(delegator)}
+        data-testid="delegator"
+        class="inline-flex items-center rounded-md bg-gray-50 px-2 py-1 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-500/10 hover:text-indigo-600"
+      >
+        {delegator.name || delegator.twitter_username || "Anonymous user"}
+      </.link>
+    </li>
+  </ul>
+</section>
+
+<%= if delegation_enabled?() && @current_user && @current_user.author_id == @author.id do %>
+  <div id="my-delegation" class="pt-8 border-t border-gray-200">
+    <h2 class="text-lg font-semibold text-gray-900">Delegation</h2>
+    <p class="mt-1 text-sm text-gray-600">
+      On questions where you have not voted directly, your weight follows your
+      delegate's vote. Your own vote always overrides the delegation.
+    </p>
+
+    <%!-- R4 (delegate-asceticism): delegating away while others delegate to
+       you cancels their delegations outright. Warn before the step. --%>
+    <p
+      :if={@incoming_count > 0}
+      id="incoming-cancel-warning"
+      class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+    >
+      Delegating will cancel the {@incoming_count} {if @incoming_count == 1,
+        do: "person",
+        else: "people"} who delegated to you.
+    </p>
+
+    <div class="mt-4">
+      <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">My delegates</h3>
+      <ul :if={@my_delegates != []} id="profile-delegates" class="mt-2 space-y-2">
+        <li
+          :for={delegate <- @my_delegates}
+          id={"profile-delegate-#{delegate.id}"}
+          class="flex items-center justify-between gap-4"
+        >
+          <.link
+            href={author_path(delegate)}
+            class="font-medium text-gray-900 hover:text-indigo-600"
+            data-testid="my-delegate"
+          >
+            {delegate.name || delegate.twitter_username || "Anonymous user"}
+          </.link>
+          <span
+            :if={expiry_line(delegate)}
+            class="text-xs text-gray-500"
+            data-testid="my-delegate-expiry"
+          >
+            {expiry_line(delegate)}
+          </span>
+          <button
+            :if={Map.get(delegate, :delegation_expires_at)}
+            type="button"
+            phx-click="renew-delegation"
+            phx-value-author_id={delegate.id}
+            class={button_classes(variant: "secondary", size: "sm")}
+          >
+            Renew
+          </button>
+          <button
+            type="button"
+            phx-click="remove-delegation"
+            phx-value-author_id={delegate.id}
+            class={button_classes(variant: "secondary", size: "sm")}
+          >
+            Remove
+          </button>
+        </li>
+      </ul>
+      <p :if={@my_delegates == []} class="mt-2 text-sm text-gray-500">
+        You have not delegated to anyone yet. Delegate from another member's
+        profile page.
+      </p>
+    </div>
+
+    <div :if={@delegators != []} class="mt-6">
+      <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">
+        Who delegates to you
+      </h3>
+      <ul class="mt-2 flex flex-wrap gap-2">
+        <li :for={delegator <- @delegators}>
+          <.link
+            href={author_path(delegator)}
+            data-testid="delegator"
+            class="inline-flex items-center rounded-md bg-gray-50 px-2 py-1 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-500/10 hover:text-indigo-600"
+          >
+            {delegator.name || delegator.twitter_username || "Anonymous user"}
+          </.link>
+        </li>
+      </ul>
+    </div>
+  </div>
+<% end %>
+
+<section :if={@held_statements != []} id="held-questions" class="pt-8 border-t border-gray-200">
+  <h2 class="text-lg font-semibold text-gray-900">Held questions</h2>
+  <p class="mt-1 text-sm text-gray-600">
+    Questions you posed that closely resemble an earlier one. They wait for an
+    operator's approval before they open for voting; a declined one can be
+    changed and submitted again.
+  </p>
+  <ul class="mt-3 space-y-2">
+    <li
+      :for={statement <- @held_statements}
+      id={"held-question-#{statement.id}"}
+      data-testid="held-question"
+    >
+      <.link
+        href={~p"/question/#{statement.public_number}"}
+        class="font-medium text-gray-900 hover:text-indigo-600"
+      >
+        {statement.title}
+      </.link>
+      <span class="ml-2 text-xs text-gray-500">
+        {if statement.approval_state == :waiting, do: "Waiting for approval", else: "Declined"}
+      </span>
+    </li>
+  </ul>
+</section>
+
+<section
+  :if={@email_account_visible?}
+  id="email-and-account"
+  class="pt-8 border-t border-gray-200"
+>
+  <h2 class="text-lg font-semibold text-gray-900">Email and account</h2>
+  <p class="mt-1 text-sm text-gray-600">
+    This section shows only on your own profile. Nothing here is visible to other members.
+  </p>
+  <p
+    :if={@email_account_notice}
+    id="email-account-notice"
+    data-testid="email-account-notice"
+    class={"mt-3 rounded-lg p-3 text-sm #{if @email_account_notice.kind == :error, do: "bg-rose-50 text-rose-900", else: "bg-emerald-50 text-emerald-800"}"}
+  >
+    {@email_account_notice.message}
+  </p>
+
+  <div class="mt-4">
+    <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Email address</h3>
+    <p class="mt-2 text-sm text-gray-700" data-testid="current-email">
+      Your email address:
+      <span class="font-medium text-gray-900">{@email_account_member.email}</span>
+    </p>
+    <p :if={is_nil(@email_account_member.email_confirmed_at)} class="mt-2 text-sm text-gray-600">
+      Your email address is not confirmed yet. Confirm it before you change it.
+    </p>
+
+    <%= if @email_account_member.email_confirmed_at do %>
+      <form
+        id="email-change-form"
+        phx-change="validate-email-change"
+        phx-submit="request-email-change"
+        class="mt-3 flex flex-wrap items-end gap-3"
+      >
+        <div class="w-full sm:w-80">
+          <.input
+            field={@email_change_form[:new_email]}
+            type="email"
+            label="New email address"
+            autocomplete="email"
+            placeholder="name@example.org"
+          />
+        </div>
+        <.button type="submit" phx-disable-with="Sending code...">Send code</.button>
+      </form>
+      <p class="mt-2 text-sm text-gray-600">
+        We send a six-digit code to the new address. Your account keeps its current address until you enter the code.
+      </p>
+
+      <div :if={@email_change_pending_email} id="email-change-code" class="mt-4">
+        <p class="text-sm text-gray-700" data-testid="pending-email">
+          A code was sent to <span class="font-medium text-gray-900">{@email_change_pending_email}</span>.
+          Enter it below to make it your email address.
+        </p>
+        <form
+          id="email-change-code-form"
+          phx-submit="confirm-email-change"
+          class="mt-3 flex flex-wrap items-end gap-3"
+        >
+          <div class="w-40">
+            <.input
+              field={@email_change_code_form[:code]}
+              type="text"
+              label="Six-digit code"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              autocomplete="one-time-code"
+            />
+          </div>
+          <.button type="submit" phx-disable-with="Confirming...">Confirm new address</.button>
+        </form>
+      </div>
+    <% end %>
+  </div>
+
+  <form
+    id="email-choices-form"
+    phx-change="validate-email-choices"
+    phx-submit="save-email-choices"
+    class="mt-6"
+  >
+    <fieldset class="mt-2">
+      <legend class="text-sm font-semibold uppercase tracking-wide text-gray-500">
+        Email about questions
+      </legend>
+      <p class="mt-1 text-sm text-gray-600">
+        How often you receive an email about questions. With No email, you receive nothing.
+      </p>
+      <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+        <label
+          :for={{value, label} <- email_frequency_labels()}
+          class="flex items-center gap-2 text-sm text-gray-700"
+          data-testid="email-frequency-choice"
+        >
+          <input
+            type="radio"
+            name="email_choices[email_frequency]"
+            id={"email_frequency_#{value}"}
+            value={value}
+            checked={@email_choices_form[:email_frequency].value == value}
+          />
+          {label}
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset
+      :if={@email_choices_form[:email_frequency].value not in [nil, "none"]}
+      id="email-open-questions"
+      class="mt-6"
+    >
+      <legend class="text-sm font-semibold uppercase tracking-wide text-gray-500">
+        Open questions in the email
+      </legend>
+      <p class="mt-1 text-sm text-gray-600">
+        A question is open while its voting has not ended. Choose which list of open questions the email shows.
+      </p>
+      <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+        <label
+          :for={{value, label} <- open_question_list_labels()}
+          class="flex items-center gap-2 text-sm text-gray-700"
+          data-testid="open-question-list-choice"
+        >
+          <input
+            type="radio"
+            name="email_choices[email_open_question_lists]"
+            id={"email_open_question_lists_#{value}"}
+            value={value}
+            checked={@email_choices_form[:email_open_question_lists].value == value}
+          />
+          {label}
+        </label>
+      </div>
+
+      <p class="mt-5 text-sm text-gray-600">
+        Should the email also show the questions whose voting ended since your previous email, each with its outcome?
+      </p>
+      <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+        <label
+          :for={{value, label} <- ended_question_labels()}
+          class="flex items-center gap-2 text-sm text-gray-700"
+          data-testid="ended-questions-choice"
+        >
+          <input
+            type="radio"
+            name="email_choices[email_include_ended_questions]"
+            id={"email_include_ended_questions_#{value}"}
+            value={value}
+            checked={@email_choices_form[:email_include_ended_questions].value == value}
+          />
+          {label}
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="mt-5">
+      <.button type="submit" phx-disable-with="Saving...">Save</.button>
+    </div>
+  </form>
+</section>
+
+<div class="pt-2">
+  <%= for {hall_name, num_votes} <- @halls do %>
+    <.link
+      href={author_path(@author) <> (hall_name != @hall_name && "?hall=#{hall_name}" || "")}
+      class={"inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset mr-2 mb-2 #{
+        if hall_name == @hall_name do
+          "bg-blue-100 text-blue-700 ring-blue-700/10"
+        else
+          "bg-gray-50 text-gray-600 ring-gray-500/10"
+        end
+      }"}
+    >
+      {hall_name} ({num_votes})
+      <%= if hall_name == @hall_name do %>
+        <span class="ml-1">×</span>
+      <% end %>
+    </.link>
+  <% end %>
+</div>
+
+<div class="space-x-2 flex">
+  <SwitchComponent.render is_active={@order_by_date} label1="Top" label2="New" />
+</div>
+
+<ul class="pt-6 space-y-4">
+  <%= for vote <- @votes do %>
+    <%= if Votes.public?(vote) || (@current_user && @current_user.author_id == @author.id) do %>
+      <li class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+        <div class="p-4 md:p-5">
+          <div class="mb-3">
+            <h2 class="text-lg md:text-xl font-medium text-gray-900">
+              <.link
+                href={~p"/question/#{vote.statement.public_number}"}
+                class="hover:text-indigo-600"
+              >
+                {vote.statement.title}
+              </.link>
+            </h2>
+            <.link
+              href={~p"/question/#{vote.statement.public_number}"}
+              class="text-xs text-gray-500 hover:text-indigo-600"
+            >
+              {vote.statement.opinions_count} {if vote.statement.opinions_count == 1,
+                do: "position",
+                else: "positions"}
+            </.link>
+          </div>
+
+          <div class="mb-4">
+            <.live_component
+              module={CastVoteComponent}
+              id={vote.statement_id}
+              statement={vote.statement}
+              current_user_vote={@current_user_votes_by_statement_id[vote.statement_id]}
+              current_user={@current_user}
+              display_results={false}
+              page={:author_show}
+            />
+          </div>
+
+          <div class="border-t border-gray-100 pt-4 mt-2">
+            <.live_component
+              module={VoteComponent}
+              id={vote.id}
+              statement={vote.statement}
+              author={@author}
+              vote={vote}
+              show_vote={!@current_user || @author.id != @current_user.author_id}
+              show_opinion={true}
+              current_user={@current_user}
+              delegating?={false}
+              delegable={false}
+              liked={vote.opinion_id in @liked_opinion_ids}
+              liked_opinion_ids={@liked_opinion_ids}
+              regenerating_opinion_id={@regenerating_opinion_id}
+              page={:author_show}
+            />
+          </div>
+        </div>
+      </li>
+    <% end %>
+  <% end %>
+</ul>
+
+<section :if={@other_authors != []} id="other-authors" class="pt-10 pb-6">
+  <h2 class="text-xl font-semibold text-gray-900">Other members</h2>
+  <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <.link
+      :for={author <- @other_authors}
+      href={author_path(author)}
+      data-testid="other-author"
+      class="flex gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:border-indigo-200 hover:shadow-md"
+    >
+      <img
+        src={author.profile_image_url || "/images/human-avatar.svg"}
+        alt={author.name || "Author"}
+        class="h-12 w-12 shrink-0 rounded-full object-cover"
+      />
+      <span class="min-w-0">
+        <span class="block font-semibold text-gray-900">{author.name}</span>
+        <span :if={author.bio || author.description} class="mt-1 block text-sm text-gray-600">
+          {author.bio || author.description}
+        </span>
+      </span>
+    </.link>
+  </div>
+</section>
+
+<.link href={~p"/"}>Back to home</.link>
+
+<.vote_auth_modal
+  :if={@show_vote_auth_modal}
+  socket={@socket}
+  votes={@pending_guest_votes}
+  pending_vote={@pending_vote_prompt}
+  return_to={@vote_auth_return_to}
+/>
+
+<.modal
+  :if={@live_action == :edit}
+  id="author-modal"
+  show
+  on_cancel={JS.patch(author_path(@author))}
+>
+  <.live_component
+    module={FormComponent}
+    id={@author.id}
+    title={@page_title}
+    action={@live_action}
+    author={@author}
+    patch={author_path(@author)}
+  />
+</.modal>

@@ -1,0 +1,144 @@
+<div class="max-w-5xl mx-auto py-6 px-4">
+  <h1 class="text-2xl font-semibold mb-2">Operators</h1>
+
+  <p class="text-sm text-gray-700 mb-4">
+    Operators configure the instance and do not take part in content. This
+    page lists every operator and lets an operator promote a member or remove
+    the role. You cannot remove your own role; a founding operator's role
+    cannot be removed; and an operator still named in
+    <code>OPERATOR_OIDC_IDS</code> keeps the role until that deployment entry
+    is removed. Each operator's sign-in provider and identifier are shown
+    below, so the exact <code>provider, identifier</code> text can be copied
+    into <code>OPERATOR_OIDC_IDS</code>.
+  </p>
+
+  <p class="text-sm mb-6 flex gap-4">
+    <.link href={~p"/admin/approvals"} class="text-indigo-600 hover:underline">
+      Membership Approvals →
+    </.link>
+    <.link href={~p"/admin/uncategorized"} class="text-indigo-600 hover:underline">
+      Uncategorized →
+    </.link>
+  </p>
+
+  <h2 class="text-lg font-semibold mb-2">Find a member</h2>
+
+  <p class="text-sm text-gray-600 mb-4">
+    Only approved members are offered. A waiting-list account has to be
+    approved on the membership worklist before it can become an operator.
+  </p>
+
+  <form id="operator-search-form" phx-change="search" phx-submit="search" class="mb-4">
+    <input
+      type="search"
+      name="query"
+      value={@query}
+      placeholder="Name, email or ORCID iD"
+      class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
+      autocomplete="off"
+    />
+  </form>
+
+  <div :if={@query != ""}>
+    <p :if={@results == []} id="operator-search-empty" class="text-sm text-gray-600 mb-4">
+      No member matches that search.
+    </p>
+
+    <div class="space-y-3 mb-8">
+      <div
+        :for={candidate <- @results}
+        id={"operator-candidate-#{candidate.id}"}
+        class="border rounded p-4 bg-white shadow-sm flex items-start justify-between gap-4"
+      >
+        <div>
+          <div class="text-lg font-medium text-gray-900">
+            {candidate.author && candidate.author.name}
+          </div>
+          <div class="text-sm text-gray-600 mt-1">
+            {candidate.email || "no email on file"}
+          </div>
+          <div :if={candidate.orcid_id} class="text-sm text-gray-600 mt-1">
+            ORCID: {candidate.orcid_id}
+          </div>
+          <div class="text-sm text-gray-600 mt-1">
+            {confirmed_label(candidate)}
+          </div>
+        </div>
+        <button
+          id={"promote-#{candidate.id}"}
+          phx-click="promote"
+          phx-value-id={candidate.id}
+          class="px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700 text-sm"
+        >
+          Make operator
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="text-lg font-semibold mb-2">Current operators</h2>
+
+  <div class="mb-3 text-sm text-gray-700">
+    {@count} {if @count == 1, do: "operator", else: "operators"}.
+  </div>
+
+  <div class="space-y-3">
+    <div
+      :for={operator <- @operators}
+      id={"operator-#{operator.id}"}
+      class="border rounded p-4 bg-white shadow-sm flex items-start justify-between gap-4"
+    >
+      <div>
+        <div class="text-lg font-medium text-gray-900">
+          {operator.author && operator.author.name}
+        </div>
+        <div class="text-sm text-gray-600 mt-1">
+          {operator.email || "no email on file"}
+        </div>
+        <div :if={operator.orcid_id} class="text-sm text-gray-600 mt-1">
+          ORCID: {operator.orcid_id}
+        </div>
+        <div id={"operator-identity-#{operator.id}"} class="text-sm text-gray-600 mt-1">
+          Sign-in: {identity_label(operator)}
+        </div>
+        <div class="text-sm text-gray-600 mt-1">
+          {confirmed_label(operator)}
+        </div>
+      </div>
+      <div class="flex flex-col items-end gap-2">
+        <div class="text-xs text-gray-500">#{operator.id}</div>
+        <div
+          :if={founding_operator?(@founding_identities, operator)}
+          id={"founding-#{operator.id}"}
+          class="text-xs text-gray-600 text-right max-w-48"
+        >
+          Founding operator — this role cannot be removed.
+        </div>
+        <div
+          :if={
+            not founding_operator?(@founding_identities, operator) and
+              declared_operator?(@declared_identities, operator)
+          }
+          id={"declared-#{operator.id}"}
+          class="text-xs text-gray-600 text-right max-w-48"
+        >
+          Declared in OPERATOR_OIDC_IDS — the role is reapplied at the next sign-in, so
+          remove the deployment entry before removing the role.
+        </div>
+        <button
+          :if={
+            operator.id != @current_user.id and
+              not founding_operator?(@founding_identities, operator) and
+              not declared_operator?(@declared_identities, operator)
+          }
+          id={"demote-#{operator.id}"}
+          phx-click="demote"
+          phx-value-id={operator.id}
+          class="px-3 py-1 bg-white text-gray-700 ring-1 ring-inset ring-gray-300 rounded hover:bg-gray-50 text-sm"
+        >
+          Remove operator role
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

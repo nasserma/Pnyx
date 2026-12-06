@@ -1,0 +1,41 @@
+defmodule Pnyx.AuthorsFixtures do
+  @moduledoc """
+  This module defines test helpers for creating
+  entities via the `Pnyx.Authors` context.
+  """
+
+  @doc """
+  Generate a author.
+  """
+  def author_fixture(attrs \\ %{}) do
+    unique_id = System.unique_integer([:positive, :monotonic])
+
+    attrs =
+      attrs
+      |> Map.new()
+      |> put_default_country()
+
+    {:ok, author} =
+      attrs
+      |> Enum.into(%{
+        bio: Faker.Lorem.sentence(),
+        twin_origin: true,
+        public_figure: true,
+        name: Faker.Person.name() |> String.replace("'", ""),
+        twitter_username: "user#{unique_id}",
+        wikipedia_url: "https://en.wikipedia.org/wiki/Test_Author_#{unique_id}"
+      })
+      |> Pnyx.Authors.create_author()
+
+    author
+  end
+
+  defp put_default_country(attrs) do
+    if Map.has_key?(attrs, :country_id) or Map.has_key?(attrs, "country_id") or
+         Map.has_key?(attrs, :country) or Map.has_key?(attrs, "country") do
+      attrs
+    else
+      Map.put(attrs, :country_id, Pnyx.CountriesFixtures.country_fixture().id)
+    end
+  end
+end

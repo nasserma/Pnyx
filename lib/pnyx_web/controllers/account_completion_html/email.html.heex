@@ -1,0 +1,74 @@
+<div class="mx-auto max-w-lg py-10">
+  <h1 class="text-2xl font-semibold text-gray-900">
+    Finish creating your account
+  </h1>
+  <p class="mt-2 text-sm text-gray-600">
+    Add and confirm your email to finish creating your account. Your login
+    provider's rule for email addresses decides whether the account is admitted
+    directly or held for approval.
+  </p>
+
+  <%= if @step == :code do %>
+    <p class="mt-6 text-sm text-gray-700">
+      We sent a six-digit code to <span class="font-medium">{@user.email}</span>.
+      Enter it below to confirm your email. The code is valid for 24 hours.
+    </p>
+
+    <.simple_form
+      for={@code_form}
+      as={:completion}
+      action={~p"/account-completion/confirm"}
+      method="post"
+    >
+      <input type="hidden" name="return_to" value={@return_to} />
+      <.input
+        field={@code_form[:code]}
+        type="text"
+        label="Six-digit code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        required
+      />
+      <:actions>
+        <.button variant="primary">Confirm email</.button>
+      </:actions>
+    </.simple_form>
+
+    <div class="mt-6 flex flex-wrap items-center gap-2 text-sm text-gray-600">
+      <span>No email arrived?</span>
+      <.link
+        href={~p"/account-completion/request-code"}
+        method="post"
+        class="font-medium text-indigo-600 hover:text-indigo-500"
+      >
+        Send a new code
+      </.link>
+      <span>or</span>
+      <.link
+        href={~p"/account-completion/email?#{%{change: 1}}"}
+        class="font-medium text-indigo-600 hover:text-indigo-500"
+      >
+        use a different address
+      </.link>
+    </div>
+  <% else %>
+    <.simple_form
+      for={@email_form}
+      as={:completion}
+      action={~p"/account-completion/request-code"}
+      method="post"
+    >
+      <input type="hidden" name="return_to" value={@return_to} />
+      <.input
+        field={@email_form[:email]}
+        type="email"
+        label="Email address"
+        autocomplete="email"
+        required
+      />
+      <:actions>
+        <.button variant="primary">Send confirmation code</.button>
+      </:actions>
+    </.simple_form>
+  <% end %>
+</div>

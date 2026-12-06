@@ -1,0 +1,102 @@
+<div class="max-w-4xl mx-auto space-y-8 py-12">
+  <!-- Header Section -->
+  <section aria-labelledby="about-heading">
+    <h1 id="about-heading" class="py-6 text-xl font-bold text-center bg-blue-100 rounded-lg">
+      About Pnyx
+    </h1>
+    <p class="mt-6 text-lg leading-relaxed">
+      Pnyx (Πνύξ, the hill where the Athenian assembly met) is a small space for organizations to discuss and take positions. Members vote directly on questions, delegate to people they trust, and add short written positions. Pnyx does not make decisions. It makes preferences visible. It is deliberately minimal. It is the lightest tool that shows where the group stands. Members can link public sources in their positions.
+    </p>
+    <p class="mt-4 text-sm text-gray-600 border-l-4 border-indigo-200 pl-4">
+      Licence acknowledgement: Pnyx is derived from the open-source
+      <.link
+        class="underline text-blue-600 hover:text-blue-800"
+        target="_blank"
+        href="https://github.com/youcongress/youcongress"
+      >YouCongress</.link>&nbsp;platform by Hector Perez Arenas and contributors,
+      used under the MIT licence (see the repository LICENSE file).
+    </p>
+
+    <%= if !@current_user do %>
+      <div class="pt-8 flex flex-col items-center justify-center gap-3 max-w-xs mx-auto">
+        <%!-- Local signup retired 2026-10-04: no /sign_up, no email/password
+             self-registration. Members come in through the OIDC doors
+             above; local accounts are operator-provisioned. --%>
+      </div>
+    <% end %>
+
+    <p class="mt-6 text-lg leading-relaxed">
+      Forecasters ask "What will happen?" We ask "What should we do?" or "What would we love to happen even when unlikely?" Pnyx is inspired by Scott Alexander's "Moloch", the idea that misaligned incentives can push everyone toward outcomes nobody wants. It makes shared preferences visible and legible. With direct voting and optional delegation, it gives a group a practical coordination tool. It is not for binding referendums. It is a readable picture of where members stand.
+    </p>
+  </section>
+  
+<!-- how it works section -->
+  <section aria-labelledby="how-heading">
+    <h2 id="how-heading" class="py-6 text-xl font-bold text-center bg-blue-100 rounded-lg">
+      How it works
+    </h2>
+    <div class="mt-6 space-y-4">
+      <div class="flex items-start space-x-3">
+        <div class="flex-shrink-0 w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
+          <span class="text-white text-sm font-bold">1</span>
+        </div>
+        <div>
+          <h3 class="font-semibold text-lg">Open a question.</h3>
+          <p class="text-gray-700 leading-relaxed">
+            Members open questions for the group and take positions on them. A position can link to a public source.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-start space-x-3">
+        <div class="flex-shrink-0 w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
+          <span class="text-white text-sm font-bold">2</span>
+        </div>
+        <div>
+          <h3 class="font-semibold text-lg">Vote, delegate or add your own position.</h3>
+          <p class="text-gray-700 leading-relaxed">
+            Vote directly or delegate to one colleague you trust. On a question you have not voted on yourself, your weight follows your delegate's vote. Casting your own vote (for, against, or abstain) overrides the delegation there. Change your vote or your delegate anytime.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-start space-x-3">
+        <div class="flex-shrink-0 w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
+          <span class="text-white text-sm font-bold">3</span>
+        </div>
+        <div>
+          <h3 class="font-semibold text-lg">See where the group stands.</h3>
+          <p class="text-gray-700 leading-relaxed">
+            Pnyx reports where members stand, so the group can read its shared preferences. It does not make decisions for anyone.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+<!-- Learn More Section -->
+  <div>
+    <p class="text-lg leading-relaxed">
+      You can read more in the <.link
+        href="/faq"
+        class="underline text-blue-600 hover:text-blue-800"
+      >Frequently Asked Questions</.link>.
+    </p>
+  </div>
+  
+<!-- Call to Action Section: the sign-in button for signed-out visitors;
+     the contact link for everyone -->
+  <div class="flex flex-wrap items-center justify-center gap-3 text-center">
+    <.link
+      :if={!@current_user}
+      href={~p"/log_in"}
+      method="get"
+      class={button_classes(variant: "primary", size: "lg")}
+    >
+      Get Started - Log In
+    </.link>
+    <span class="text-sm text-gray-600">
+      <%= if @current_user, do: "Questions? ", else: "or " %><.link href={~p"/contact"} class="underline hover:text-indigo-600">contact us</.link>
+    </span>
+  </div>
+</div>

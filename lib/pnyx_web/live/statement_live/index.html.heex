@@ -1,0 +1,299 @@
+<%= if @hall_name == "all" do %>
+  <HallHero.home stats={@hall_stats} />
+  <div :if={is_nil(@search) and assigns[:question_outline] != nil and @question_outline != []} class="pt-6">
+    <div class="flex items-center gap-3 pb-3">
+      <h2 class="text-sm font-bold uppercase tracking-wide text-gray-900">All questions by topic</h2>
+      <div class="h-px flex-1 bg-gray-200"></div>
+    </div>
+    <div class="space-y-6">
+      <section :for={hall <- @question_outline} aria-labelledby={"outline-hall-#{hall.id}"}>
+        <h3 id={"outline-hall-#{hall.id}"} class="text-base font-semibold text-gray-900">
+          <.link href={~p"/h/#{hall.name}"} class="hover:text-indigo-600">{hall.name}</.link>
+        </h3>
+        <ul class="mt-2 ml-4 space-y-1 border-l border-gray-200 pl-4">
+          <li :for={statement <- hall.statements} class="text-sm">
+            <.link href={~p"/question/#{statement.public_number}"} class="text-gray-700 hover:text-indigo-600">
+              {statement.title}
+            </.link>
+            <span :if={Map.get(hall.vote_counts, statement.id, 0) > 0} class="ml-1 text-xs text-gray-400">
+              ({Map.get(hall.vote_counts, statement.id)} {if Map.get(hall.vote_counts, statement.id) == 1, do: "vote", else: "votes"})
+            </span>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+<% else %>
+  <HallHero.render hall_name={@hall_name} stats={@hall_stats} />
+<% end %>
+<div :if={!@new_poll_visible?} class="pt-4 flex flex-wrap gap-3 md:gap-4">
+  <div class="w-full md:w-80 flex-shrink-0">
+    <form phx-change="search" phx-submit="search">
+      <input
+        phx-debounce="300"
+        type="search"
+        name="search"
+        value={@search}
+        placeholder="Search quotes, claims, people, topics..."
+        class="block w-full rounded-lg text-zinc-900 focus:ring-0 sm:text-sm sm:leading-6 phx-no-feedback:border-zinc-300 phx-no-feedback:focus:border-zinc-400"
+        autofocus
+        required
+      />
+    </form>
+  </div>
+
+  <%= if is_nil(@search) do %>
+    <div class="flex-1 min-w-[200px] w-full md:w-auto flex flex-wrap items-center gap-3 justify-center md:justify-end flex-shrink-0">
+      <SwitchComponent.render
+        is_active={@feed_order == :added}
+        label1="Quote date"
+        label2="Added"
+      />
+      <form id="vote-share-filter" phx-change="filter-vote-share">
+        <label for="agreement-filter" class="sr-only">Agreement</label>
+        <select
+          id="agreement-filter"
+          name="agreement"
+          class="rounded-lg border-zinc-300 py-2 pl-3 pr-8 text-sm text-zinc-700 focus:border-indigo-500 focus:ring-indigo-500"
+        >
+          <option value="all" selected={@agreement == "all"}>High and low agreement</option>
+          <option value="high" selected={@agreement == "high"}>High agreement (&gt;80%)</option>
+          <option value="low" selected={@agreement == "low"}>No clear agreement (≤80%)</option>
+        </select>
+      </form>
+      <div :if={@can_create_statement?}>
+        <button
+          id="create-poll-button"
+          phx-click="toggle-new-poll"
+          class={button_classes(variant: "secondary", size: "md")}
+        >
+          New question
+        </button>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<%= if @search do %>
+  <Search.render
+    authors={@authors}
+    statements={@statements}
+    halls={@halls}
+    quotes={@quotes}
+    search_tab={@search_tab}
+    search_term={@search}
+    search_has_more={@search_has_more}
+    search_totals={@search_totals}
+  />
+<% else %>
+  <div :if={@new_poll_visible?}>
+    <.live_component
+      module={NewFormComponent}
+      id={:new}
+      title={@page_title}
+      action={@live_action}
+      statement={@statement}
+      current_user={@current_user}
+      patch={~p"/explore"}
+      cancel_link?={true}
+    />
+  </div>
+
+  <div :if={!@new_poll_visible?}>
+    <div class="pt-6">
+      <HallNav.render hall_name={@hall_name} />
+    </div>
+
+    <ul
+      id="opinion-cards-list"
+      phx-update="stream"
+      phx-viewport-bottom={@has_more_statements && "load-more"}
+      class="space-y-4 pt-4"
+    >
+      <li
+        :for={{dom_id, card} <- @streams.opinion_cards}
+        id={dom_id}
+        class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden"
+      >
+        <div class="p-4 md:p-5">
+          <div class="mb-3">
+            <h2 class="text-lg md:text-xl font-medium text-gray-900">
+              <.link href={~p"/question/#{card.statement.public_number}"} class="hover:text-indigo-600">
+                {card.statement.title}
+              </.link>
+            </h2>
+            <p :if={card.statement.opinions_count > 0} class="text-sm text-gray-500 mt-1">
+              {card.statement.opinions_count} {if card.statement.opinions_count == 1,
+                do: "position",
+                else: "positions"}
+            </p>
+          </div>
+
+          <div class="mb-4">
+            <.live_component
+              module={CastVoteComponent}
+              id={"cast-vote-#{card.id}"}
+              statement={card.statement}
+              current_user_vote={@votes[card.statement.id]}
+              current_user_opinion={@opinions[card.statement.id]}
+              current_user={@current_user}
+              display_results={false}
+              page={:statements_index}
+            />
+          </div>
+
+          <div class="border-t border-gray-100 pt-4 mt-2">
+            <div class="space-y-6 md:space-y-0 md:flex md:gap-6">
+              <%= for {label, answer} <- [{"For", :for}, {"Abstain", :abstain}, {"Against", :against}] do %>
+                <% count = Map.get(card.opinion_counts || %{}, answer, 0) %>
+                <% vote = Map.get(card.votes_by_answer, answer) %>
+                <% column_classes =
+                  if count == 0 && is_nil(vote), do: "md:flex-none md:w-32", else: "md:flex-1" %>
+                <div class={"#{column_classes}"}>
+                  <.link
+                    href={~p"/question/#{card.statement.public_number}"}
+                    class="text-sm font-semibold text-gray-700 mb-2 inline-flex items-center gap-1 hover:text-indigo-600"
+                  >
+                    <span>{label} ({count})</span>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 18l6-6-6-6" />
+                    </svg>
+                  </.link>
+                  <%= if vote do %>
+                    <%= if vote.opinion && vote.opinion.id == @editing_opinion_id do %>
+                      <form phx-submit="update-opinion" class="space-y-3">
+                        <input type="hidden" name="opinion_id" value={vote.opinion.id} />
+                        <textarea
+                          name="content"
+                          rows="4"
+                          class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                          placeholder="Edit your position..."
+                        ><%= vote.opinion.content %></textarea>
+                        <div class="flex items-center space-x-2">
+                          <button
+                            type="submit"
+                            class={button_classes(variant: "primary", size: "md")}
+                          >
+                            Update
+                          </button>
+                          <button
+                            type="button"
+                            phx-click="cancel-edit"
+                            class="text-sm text-gray-600 hover:text-gray-800"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    <% else %>
+                      <.live_component
+                        module={VoteComponent}
+                        id={"featured-vote-#{card.id}-#{answer}"}
+                        vote={vote}
+                        author={vote.author}
+                        statement={card.statement}
+                        current_user={@current_user}
+                        show_vote={true}
+                        show_opinion={true}
+                        liked={vote.opinion && vote.opinion.id in @liked_opinion_ids}
+                        liked_opinion_ids={@liked_opinion_ids}
+                        delegating?={vote.author_id in @delegate_ids}
+                        delegable={true}
+                        regenerating_opinion_id={nil}
+                        added_at_position={
+                          if @feed_order == :quote_date, do: :actions, else: :badge
+                        }
+                        page={:statements_index}
+                      />
+                    <% end %>
+                  <% else %>
+                    <div class="text-sm text-gray-500">
+                      <.link href={~p"/question/#{card.statement.public_number}"} class="hover:text-indigo-600">
+                        Add a position
+                      </.link>
+                    </div>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+            <div class="mt-4 flex justify-center">
+              <.link
+                href={~p"/question/#{card.statement.public_number}"}
+                class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-indigo-600"
+                aria-label="See more positions"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="h-5 w-5"
+                >
+                  <path d="M4.5 12h15" />
+                  <path d="M13.5 6.5 19.5 12l-6 5.5" />
+                </svg>
+                <span>More positions</span>
+              </.link>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ul>
+    <p
+      :if={@agreement != "all" && map_size(@cards_by_id) == 0}
+      id="vote-share-empty"
+      class="py-8 text-center text-sm text-zinc-600"
+    >
+      No questions match this agreement filter.
+    </p>
+    <%= if !@has_more_statements && @can_create_statement? do %>
+      <div class="text-center pt-6">
+        <button
+          id="create-poll-button-bottom"
+          phx-click="toggle-new-poll"
+          class="phx-submit-loading:opacity-75 rounded-lg bg-zinc-300 text-zinc-900 hover:bg-zinc-400 py-2 px-3 text-sm font-semibold leading-6 active:text-white/80"
+        >
+          New question
+        </button>
+      </div>
+    <% end %>
+  </div>
+
+  <.vote_auth_modal
+    :if={@show_vote_auth_modal}
+    socket={@socket}
+    votes={@pending_guest_votes}
+    pending_vote={@pending_vote_prompt}
+    return_to={@vote_auth_return_to}
+  />
+
+  <.modal
+    :if={@live_action in [:new, :edit]}
+    id="statement-modal"
+    show
+    on_cancel={JS.patch(~p"/explore")}
+  >
+    <.live_component
+      module={FormComponent}
+      id={@statement.id || :new}
+      title={@page_title}
+      action={@live_action}
+      statement={@statement}
+      current_user={@current_user}
+      patch={~p"/explore"}
+    />
+  </.modal>
+<% end %>

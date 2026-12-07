@@ -68,8 +68,7 @@ docker build --build-arg revision="$(git rev-parse --short HEAD)" -t pnyx .
 ```
 
 The install image also carries the licence texts at `/app`: the MIT
-licence (`LICENSE`), the third-party notices (`THIRD_PARTY_NOTICES.md`)
-and the third-party licence texts (`licences/`).
+licence (`LICENSE`) and the third-party notices (`THIRD_PARTY_NOTICES.md`).
 
 Release boot scripts come from the `rel/overlays/bin` overlays:
 
@@ -84,8 +83,7 @@ supported host. The prod boot now requires `DATABASE_URL`,
 `SECRET_KEY_BASE` and `PHX_HOST` (it drives `check_origin`, the canonical
 www redirect, and is mandatory at boot — runtime.exs raises when missing).
 `RELEASE_COOKIE` is
-needed only if you deliberately run multi-node. The optional MCP Redis
-session store keeps working; its namespace is no longer Fly-derived.
+needed only if you deliberately run multi-node.
 
 ## 2. Database
 
@@ -165,15 +163,15 @@ nothing else. Two sweeps keep it honest — 2026-10-11 removed the
 previously-listed dead vars (`GOOGLE_*`, `AMPLITUDE_KEY`,
 `OBAN_WEB_USERNAME`, `OBAN_WEB_PASSWORD`), and 2026-11-15 added the
 runtime variables that were missing from the template (`DATABASE_SSL`,
-`DATABASE_SSL_VERIFY`, `MAILER`, `SMTP_*`, `LEGAL_*`, `MCP_API_KEY`,
-`PIN_EMBEDDINGS`, `OIDC_PROVIDERS`, the legacy
-`ORCID_*` set).
+`DATABASE_SSL_VERIFY`, `MAILER`, `SMTP_*`, `LEGAL_*`, `PIN_EMBEDDINGS`,
+`OIDC_PROVIDERS`, the legacy
+`ORCID_*` set). 2026-12-06 removed the MCP settings together with the
+retired MCP interface.
 
 Runtime-wide (all environments):
 
 | Var | Purpose |
 | --- | --- |
-| `MCP_API_KEY` | Operator Bearer key for `/mcp`; fail-closed when unset/empty (401). |
 | `LEGAL_HOST` / `LEGAL_CONTACT` / `LEGAL_JURISDICTION` | Legal-page text (optional; neutral placeholder when unset). |
 | `LEGAL_LOG_RETENTION_DAYS` / `LEGAL_BACKUP_RETENTION_DAYS` | Retention windows, integer (optional). |
 | `PHX_SERVER` | Set `true` to run the HTTP server in a release. |
@@ -216,15 +214,6 @@ Dev+prod block (`config_env() in [:dev, :prod]`):
 | `ORCID_API_BASE_URL` | ORCID Public API host used for the member's public record — default `https://pub.orcid.org`, or `https://pub.sandbox.orcid.org` when `ORCID_BASE_URL` points at `https://sandbox.orcid.org`; set it to point the Public API at a sandbox independently of the sign-in host. |
 | `ORCID_MAIL` / `CONTACT_EMAIL` | From: address and contact inbox (`ORCID_MAIL` preferred; `CONTACT_EMAIL` legacy fallback). |
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile; fails closed when configured. |
-
-MCP Redis session store (optional; only active when
-`MCP_SESSION_REDIS_URL` is set):
-
-| Var | Purpose |
-| --- | --- |
-| `MCP_SESSION_REDIS_URL` | Enables a Redis-backed MCP session store. |
-| `MCP_SESSION_TTL_MS` | Session TTL (default 7200000). |
-| `MCP_SESSION_REDIS_POOL` | Pool size (default 5). |
 
 Seeding-time (read by `Pnyx.Oidc.ensure_seeded/0`, not
 `runtime.exs`):
@@ -447,8 +436,6 @@ Then, on the fresh instance:
   allowlisted door past the content wall).
 - [ ] ORCID button renders on `/log_in` ("Log in with ORCID") when
   `ORCID_CLIENT_ID` is set.
-- [ ] MCP `/mcp` rejects without a key (401 when `MCP_API_KEY` is unset or
-  wrong; fail-closed).
 - [ ] `/terms` and `/privacy-policy` render (neutral placeholders until
   the `LEGAL_*` values are set).
 

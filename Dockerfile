@@ -102,10 +102,9 @@ ENV MIX_ENV="prod"
 COPY --from=builder --chown=nobody:root /app/_build/${MIX_ENV}/rel/pnyx ./
 
 # Ship the licence texts with the distributed image, next to the application
-# (WORKDIR is /app): the MIT licence, the third-party notices, and the
-# third-party licence texts. The paths are recorded in THIRD_PARTY_NOTICES.md.
+# (WORKDIR is /app): the MIT licence and the third-party notices. The paths
+# are recorded in THIRD_PARTY_NOTICES.md.
 COPY --chown=nobody:root LICENSE THIRD_PARTY_NOTICES.md ./
-COPY --chown=nobody:root licences ./licences
 
 USER nobody
 

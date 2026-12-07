@@ -32,9 +32,7 @@ defmodule Pnyx.Application do
       # Start the Endpoint (http/https)
       PnyxWeb.Endpoint,
       # Oban
-      {Oban, Application.fetch_env!(:pnyx, Oban)},
-      # MCP Server
-      {PnyxWeb.MCPServer, transport: :streamable_http, session_idle_timeout: :timer.hours(2)}
+      {Oban, Application.fetch_env!(:pnyx, Oban)}
     ]
 
     # See https://hexdocs.pm/elixir/Supervisor.html

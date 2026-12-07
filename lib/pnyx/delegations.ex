@@ -251,7 +251,7 @@ defmodule Pnyx.Delegations do
   # shared with `update_delegation/2`, whose only legitimate writes are the
   # expiry itself (renewal) — a changeset-level default would silently re-stamp
   # every update that did not pass `expires_at`, and it would also hit direct
-  # changeset callers (MCP tools, fixtures) that should stay explicit. The
+  # changeset callers (fixtures) that should stay explicit. The
   # context is the same choke point R4/S5 already use, and it is where "new
   # standing delegation = 4 months" is a real product rule. An explicit
   # `:expires_at` in attrs (including `nil`, the legacy/test escape hatch)
@@ -722,15 +722,15 @@ defmodule Pnyx.Delegations do
   # (`check_no_delegation_cycle/1`), because a pre-transaction check is a
   # check-then-act two opposing standing creates can both win under the
   # advisory locks. It stays for the scoped path as the only backstop for
-  # direct changeset callers (MCP tools, fixtures, `update_delegation/2`)
+  # direct changeset callers (fixtures, `update_delegation/2`)
   # that bypass the context transaction, and because re-adding a cycle is
   # a data-integrity bug we never want to be reachable.
   #
   # This guard lives here, in the context create function, because it needs a
   # database read and because every caller funnels through it — UI events,
-  # MCP tools, pending actions, and test fixtures all reach the repo via
-  # `create_delegation/1` (or `/2`). Placing it in the form would leave the
-  # MCP and fixture paths able to mint a cycle. The self-delegation guard is a
+  # pending actions, and test fixtures all reach the repo via
+  # `create_delegation/1` (or `/2`). Placing it in the form would leave
+  # the fixture paths able to mint a cycle. The self-delegation guard is a
   # pure attribute check and lives in the schema changeset instead, so it also
   # covers `update_delegation/2`.
   defp validate_no_delegation_cycle(changeset) do

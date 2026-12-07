@@ -45,8 +45,6 @@ config :pnyx, :embeddings_implementation, Pnyx.Embeddings.Fake
 
 
 
-# Disable the MCP session store during tests to avoid runtime warnings.
-config :anubis_mcp, :session_store, enabled: false
 
 # Disable Cloudflare Turnstile verification in tests
 config :pnyx, :turnstile_enabled, false

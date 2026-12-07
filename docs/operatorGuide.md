@@ -220,8 +220,6 @@ so a caller who is not an operator changes nothing.
   each one into an **existing** hall; it cannot mint a category. A cluster of
   such questions is the demand signal for adding one, which is then done from
   the question form.
-- The MCP surface is read-only: the former hall-update (write) tools were
-  removed with the dark pipeline, so nothing there mutates halls.
 
 ## Delegation model (ruled 2026-10-02, amended 2026-10-13)
 
@@ -298,13 +296,6 @@ Terms and privacy pages are configuration-driven
 pages render neutral placeholders until set). The host owes these
 values before a real trial.
 
-## MCP endpoint
-
-- `/mcp` is operator-only: Bearer `MCP_API_KEY`, fail-closed when
-  unset. Read-only tools (statements, quotes, opinions, halls).
-- The tool list is available over the MCP protocol itself; there is no
-  public documentation page on the instance.
-
 ## Operations
 
 - Background jobs run on Oban; the dashboard is at `/oban`,
@@ -324,8 +315,7 @@ values before a real trial.
   on a fresh official image init (default `postgres`), so it is whatever the
   container was created with, not always `postgres`.
 
-- Dev server runs on the instance's configured bind address; set
-  `MCP_API_KEY` in the environment when the MCP surface is exercised.
+- Dev server runs on the instance's configured bind address.
 - Reverse proxy (remote-IP caveat): the app reads only
   `conn.remote_ip`, so behind a single proxy the per-IP rate-limit
   buckets are instance-wide shared budgets. Configure trusted-proxy

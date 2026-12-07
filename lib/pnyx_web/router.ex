@@ -28,13 +28,6 @@ defmodule PnyxWeb.Router do
     plug(PnyxWeb.Plugs.RequireLoginForContent)
   end
 
-  pipeline :mcp do
-    plug(PnyxWeb.Plugs.MCPAuthPlug)
-    plug(:accepts, ["json"])
-    plug(:fetch_query_params)
-    plug(PnyxWeb.Plugs.MCPSessionPlug)
-  end
-
   # Owner ruling 2026-12-05: a question is reached by its random public
   # number, /question/<public_number>. Links already shared in the older
   # TITLE form (/p/<slug>, with any trailing segment, and /v/<slug>) still
@@ -108,12 +101,6 @@ defmodule PnyxWeb.Router do
       # members lives in /settings.
       live("/@:username", AuthorLive.Show, :show)
     end
-  end
-
-  scope "/" do
-    pipe_through(:mcp)
-
-    forward "/mcp", Anubis.Server.Transport.StreamableHTTP.Plug, server: PnyxWeb.MCPServer
   end
 
   # Admin console surfaces reached by direct GET (never patch-navigated from

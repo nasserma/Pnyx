@@ -1,16 +1,62 @@
 # Pnyx
 
-Pnyx is a self-hosted, members-only web application. The members of an
-organisation pose questions, vote on them, state one position on a
-question they have voted on, and may delegate their voting weight to one
-other member. The tallies are indicative. They are not binding
-decisions. Everything that members write sits behind a sign-in. An
-anonymous visitor can reach only the sign-in page and a few information
-pages.
+Pnyx is a self-hosted, members-only web application that gives an
+organization a clear and continuing record of its members' collective
+views on the questions put to it. Members pose questions, vote on them
+directly, state one position on a question they have voted on, and may
+hand their voting weight to a colleague they trust on the questions they
+leave to that colleague. The tallies are indicative. They are not
+binding decisions. Everything that members write sits behind a sign-in.
+An anonymous visitor can reach only the sign-in page and a few
+information pages.
 
-Some upstream code for recording source verification is still present
-under `lib/`. It is installed, but it is not part of what members do, and
-this README does not describe it further.
+Pnyx makes liquid democracy work inside an organization. Liquid
+democracy is a method of collective decision-making that combines two
+things usually kept apart: direct voting, in which everyone votes on every
+question, and representation, in which a few decide on behalf of the
+rest. Every member may vote on every question. A member may also
+delegate their vote to a colleague they trust, for the questions they do
+not vote on themselves. The member remains in control: a delegation can
+be changed at any time, and a direct vote always takes precedence over
+it. The name comes from this idea: the weight of a vote can move between
+members instead of remaining fixed in one place.
+
+## Why an organization would use it
+
+Most organizations consult their members rarely, and through few
+channels: a survey, a meeting, or a vote at a general assembly. Between
+those moments, the leadership learns little about which views its members
+hold, and members have little reason to take part. Decisions then rest
+on the most vocal people in a meeting, on the inertia of a committee, or
+on no one in particular.
+
+Liquid democracy offers a benefit to both sides. Members gain the reach
+of representation without giving up their vote: a colleague who knows a
+subject well can carry the weight of the members who trust that
+judgement, and each member keeps a vote of their own on every question.
+The organization gains a continuous and readable record of its members'
+views. In Pnyx that record is built from questions, votes and positions
+that every member can see and revisit.
+
+Pnyx does not make decisions and does not replace the formal bodies of
+an organization. It makes the members' views visible before a decision is
+taken, so the decision can be taken on the evidence of what the members
+think. Misaligned incentives can push a group toward an outcome that
+none of its members wants; a visible record of views is one guard
+against that.
+
+## How it works
+
+1. Open a question. Members open questions for the group and take
+   positions on them. A position can link to a public source.
+2. Vote, delegate or add your own position. Vote directly, or delegate
+   to one colleague you trust. On a question you have not voted on
+   yourself, your weight follows your delegate's vote. Casting your own
+   vote (for, against or abstain) overrides the delegation there. Change
+   your vote or your delegate until the voting period ends.
+3. See the collective result. Pnyx reports how the members voted and
+   what they wrote, so the group can read its shared preferences. It
+   does not make decisions for anyone.
 
 ## How members take part
 
@@ -74,11 +120,6 @@ Pnyx is derived from the open-source
 Hector Perez Arenas and contributors, used under the MIT licence, with
 substantial modifications by Nasser Mohieddin Abukhdeir in 2026. The
 [LICENSE](LICENSE) file carries the copyright notices for both.
-
-One dependency, `anubis_mcp`, is under the GNU Lesser General Public
-Licence version 3.0 (`LGPL-3.0`). [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
-records its provenance, and the licence text is in
-`licences/LGPL-3.0.txt`.
 
 ## What it is built with
 

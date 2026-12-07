@@ -13,11 +13,6 @@ if env_files != [] do
 end
 
 
-# Operator bearer key for the /mcp endpoint (owner ruling 2026-10-04: MCP is
-# operator-only, for anonymous analysis for advice and decision making).
-# Fail closed: when unset or empty, /mcp refuses every request with 401.
-config :pnyx, :mcp_api_key, System.get_env("MCP_API_KEY")
-
 # Instance legal-page values (owner ruling 2026-10-04: configuration-driven,
 # not hardcoded). See Pnyx.Legal; all optional, neutral placeholder
 # text renders when unset.
@@ -292,22 +287,4 @@ if config_env() in [:dev, :prod] do
   config :pnyx,
          :contact_email,
          System.get_env("ORCID_MAIL") || System.get_env("CONTACT_EMAIL")
-end
-
-if redis_url = System.get_env("MCP_SESSION_REDIS_URL") do
-  # Default 2 hours — should match or exceed session_idle_timeout in application.ex
-  ttl = (System.get_env("MCP_SESSION_TTL_MS") || "7200000") |> String.to_integer()
-  pool_size = (System.get_env("MCP_SESSION_REDIS_POOL") || "5") |> String.to_integer()
-  # Self-hosted: the namespace is fixed per this instance (single deployment
-  # per Redis DB). Rename only if you share one Redis DB across instances.
-  namespace_prefix = "pnyx"
-
-  config :anubis_mcp, :session_store,
-    enabled: true,
-    adapter: Anubis.Server.Session.Store.Redis,
-    redis_url: redis_url,
-    namespace: "#{namespace_prefix}:mcp_sessions",
-    connection_name: :mcp_session_store,
-    pool_size: pool_size,
-    ttl: ttl
 end

@@ -63,7 +63,7 @@ defmodule Pnyx.Delegations.Delegation do
   # Stage 3.5 (S5): a delegation to oneself (A -> A) is structurally invalid.
   #
   # The check lives in the schema changeset because every write path — UI
-  # events, MCP tools, pending actions, fixtures, and `update_delegation/2` —
+  # events, pending actions, fixtures, and `update_delegation/2` —
   # funnels through `changeset/2`, and it is a pure attribute comparison that
   # needs no database read. A guard in the context create function would miss
   # direct changeset callers and the update path.

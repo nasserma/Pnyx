@@ -73,8 +73,6 @@ defmodule Pnyx.MixProject do
       # Time zone names for the instance clock (the sending hour of the
       # email about questions follows a named zone, daylight saving included).
       {:tzdata, "~> 1.1"},
-      {:redix, "~> 1.5"},
-      {:anubis_mcp, github: "hectorperez/anubis-mcp"},
       {:dotenvy, "~> 1.1", only: [:dev, :test]}
     ]
   end

@@ -204,7 +204,9 @@ are set the same way. In production the server refuses to start without
 The operator guide at `docs/operatorGuide.md` covers deployment, roles,
 approval queues and operations. The install guide at
 `docs/installGuide.md` covers a fresh deploy on a server and says which
-parts are still pending a first real run. The feature flag list at
+parts are still pending a first real run. The upgrade guide at
+`docs/upgradeGuide.md` covers upgrades, the backup taken before an upgrade
+and the restore after a failed upgrade. The feature flag list at
 `docs/feature_flags.md` names each flag, its default and how to switch
 one on for an instance. The membership guide at
 `docs/membershipGuide.md` explains what members see and can do.

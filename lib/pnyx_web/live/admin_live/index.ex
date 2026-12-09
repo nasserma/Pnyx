@@ -4,15 +4,15 @@ defmodule PnyxWeb.AdminLive.Index do
 
   One Admin item in the header and the footer leads here. The page lists the
   four administration sections in a fixed order, each with a one-line
-  description and a link to its page: Question Approvals, Uncategorized,
-  Membership Approvals and Operators.
+  description and a link to its page: Question Approvals, Uncategorized
+  Questions, Membership and Operators.
 
-  A count appears beside a section heading only when the page that owns the
-  section already has a count query in its context module. The uncategorized
-  section reuses `HallsStatements.count_statements_by_main_hall/1`, the same
-  query its worklist page shows. The waiting-question queue and the
-  membership waiting list have no count query of their own, so their
-  sections show no number and this page adds none.
+  The first three sections are action queues, so each shows the number of
+  items waiting on operator action (owner ruling 2026-12-08). The numbers
+  come from `Pnyx.AdminQueues.counts/0`, which reads the count query that
+  sits beside each queue's list query, so a section's number equals what
+  its own worklist page lists. Operators is a settings surface, not a
+  queue, and shows no number.
 
   Operator-only: the route runs through `:require_admin_user`, and
   `UserAuth.required_live_access/1` pins the connected socket to `:admin`.
@@ -20,17 +20,13 @@ defmodule PnyxWeb.AdminLive.Index do
 
   use PnyxWeb, :live_view
 
-  alias Pnyx.Halls
-  alias Pnyx.HallsStatements
+  alias Pnyx.AdminQueues
 
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
      socket
      |> assign(:page_title, "Admin")
-     |> assign(
-       :uncategorized_count,
-       HallsStatements.count_statements_by_main_hall(Halls.uncategorized_hall())
-     )}
+     |> assign(:counts, AdminQueues.counts())}
   end
 end

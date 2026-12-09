@@ -4,6 +4,10 @@ defmodule PnyxWeb.TopHeaderTest do
   desktop header, the mobile header and the footer, leading to the Admin
   page. The four administration pages are reached from that page, not from
   the navigation. Members and signed-out visitors never see the item.
+
+  Owner ruling 2026-12-08: for an operator session the item carries a badge
+  with the total waiting in the three approval queues, and nothing is shown
+  at zero.
   """
   use PnyxWeb.ConnCase
 
@@ -11,7 +15,15 @@ defmodule PnyxWeb.TopHeaderTest do
   import Pnyx.AccountsFixtures
   import Pnyx.StatementsFixtures
 
+  alias Pnyx.Accounts
+  alias Pnyx.Halls
   alias Pnyx.HallsStatements
+  alias Pnyx.Statements
+
+  @badge_ids ["admin-queue-badge-desktop", "admin-queue-badge-mobile", "admin-queue-badge-footer"]
+
+  @east "Should the city build a new library on the east side?"
+  @west "Should the city build a new library on the west side?"
 
   @admin_paths [
     "/admin/approvals",
@@ -24,6 +36,28 @@ defmodule PnyxWeb.TopHeaderTest do
     statement = statement_fixture()
     {:ok, _} = HallsStatements.sync!(statement.id, %{main_tag: "ai", other_tags: []})
     %{statement: statement}
+  end
+
+  defp waiting_list_account! do
+    {:ok, user} = Accounts.update_role(user_fixture(), "waiting_list")
+    user
+  end
+
+  # A member's question only waits when an earlier question is similar.
+  defp waiting_question! do
+    member = user_fixture()
+    statement_fixture(%{title: @east})
+    {:ok, question} = Statements.create_statement(%{title: @west, user_id: member.id}, member)
+    question
+  end
+
+  defp uncategorized_question! do
+    statement = statement_fixture(%{title: "Where should the new market stand?"})
+
+    {:ok, _} =
+      HallsStatements.sync!(statement.id, %{main_tag: Halls.uncategorized_hall(), other_tags: []})
+
+    statement
   end
 
   defp href_of(view, selector) do
@@ -62,7 +96,9 @@ defmodule PnyxWeb.TopHeaderTest do
         {:ok, admin_view, admin_html} = live(conn, href_of(view, selector))
 
         assert admin_html =~ "Admin"
-        assert admin_view |> element("#admin-section-question-approvals") |> render() =~ "Question Approvals"
+
+        assert admin_view |> element("#admin-section-question-approvals") |> render() =~
+                 "Question Approvals"
       end
     end
 
@@ -88,6 +124,68 @@ defmodule PnyxWeb.TopHeaderTest do
       refute html =~ "admin-menu-mobile"
       refute html =~ "admin-menu-footer"
       refute html =~ "/admin"
+    end
+  end
+
+  describe "the waiting badge (owner ruling 2026-12-08)" do
+    test "an operator sees the total of the three queues beside the Admin item", %{
+      conn: conn,
+      statement: statement
+    } do
+      conn = log_in_user(conn, admin_fixture())
+      waiting_list_account!()
+      waiting_question!()
+      uncategorized_question!()
+
+      {:ok, view, _html} = live(conn, ~p"/question/#{statement.public_number}")
+
+      # The badge is the sum of the three queues, each taken as the length
+      # of the list its worklist page reads.
+      total =
+        length(Accounts.list_waiting_list_users()) +
+          length(Statements.list_statements_waiting_for_approval()) +
+          length(HallsStatements.list_statements_by_main_hall(Halls.uncategorized_hall()))
+
+      assert total >= 3
+
+      for id <- @badge_ids do
+        assert has_element?(view, "##{id}", Integer.to_string(total))
+      end
+    end
+
+    test "nothing is shown at zero", %{conn: conn, statement: statement} do
+      conn = log_in_user(conn, admin_fixture())
+
+      {:ok, view, _html} = live(conn, ~p"/question/#{statement.public_number}")
+
+      # The Admin item itself is present; only the badge is held back.
+      assert has_element?(view, "#admin-menu-desktop")
+      assert has_element?(view, "#admin-menu-footer a[href='/admin']")
+
+      for id <- @badge_ids do
+        refute has_element?(view, "##{id}")
+      end
+    end
+
+    test "a member sees the Admin item and no badge", %{conn: conn, statement: statement} do
+      conn = log_in_as_user(conn)
+      uncategorized_question!()
+
+      {:ok, view, _html} = live(conn, ~p"/question/#{statement.public_number}")
+
+      for id <- @badge_ids do
+        refute has_element?(view, "##{id}")
+      end
+
+      refute view |> element("header") |> render() =~ "admin-queue-badge"
+    end
+
+    test "a signed-out visitor sees no badge", %{conn: conn} do
+      uncategorized_question!()
+
+      html = conn |> get(~p"/about") |> html_response(200)
+
+      refute html =~ "admin-queue-badge"
     end
   end
 

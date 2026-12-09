@@ -117,5 +117,16 @@ defmodule PnyxWeb.PageControllerTest do
     assert html =~ "your account is the proof"
     refute html =~ "it is dormant"
   end
+
+  test "GET /faq answers how to use Pnyx on a phone", %{conn: conn} do
+    conn = log_in_as_user(conn)
+    conn = get(conn, ~p"/faq")
+    html = html_response(conn, 200)
+
+    assert html =~ ~s(id="phone")
+    assert html =~ "How do I use Pnyx on my phone?"
+    assert html =~ "Add to Home screen"
+    assert html =~ "Pnyx Participate"
+  end
 end
 

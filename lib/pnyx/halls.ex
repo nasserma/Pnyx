@@ -6,7 +6,9 @@ defmodule Pnyx.Halls do
   import Ecto.Query, warn: false
   alias Pnyx.Repo
 
+  alias Pnyx.Halls.CategoryRequest
   alias Pnyx.Halls.Hall
+  alias Pnyx.Statements.Statement
 
   @minimum_opinions_by_hall %{
     "covid-19-origins" => 0,
@@ -154,6 +156,111 @@ defmodule Pnyx.Halls do
   end
 
   def filter_creatable(_names, _user), do: []
+
+  @doc """
+  Tidies a category name a member asked for: trimmed, with inner runs of
+  whitespace collapsed to one space. An empty result means nothing was typed.
+  """
+  @spec normalize_category_request(binary() | nil) :: binary()
+  def normalize_category_request(name), do: CategoryRequest.normalize_name(name) || ""
+
+  @doc """
+  Records the category a member asked for on one of their own questions.
+
+  Requests for a question that is later moved into a real category, or
+  declined, stay in the table: they are the record of the demand.
+
+  The caller is the signed-in member and only that member may attach a
+  request to the question. An empty name is refused rather than stored.
+  """
+  @spec request_category(Statement.t(), Pnyx.Accounts.User.t() | nil, binary()) ::
+          {:ok, CategoryRequest.t()} | {:error, :empty | :forbidden | Ecto.Changeset.t()}
+  def request_category(%Statement{} = statement, user, name) do
+    name = normalize_category_request(name)
+
+    cond do
+      name == "" ->
+        {:error, :empty}
+
+      is_nil(user) or is_nil(statement.user_id) or statement.user_id != user.id ->
+        {:error, :forbidden}
+
+      true ->
+        %CategoryRequest{}
+        |> CategoryRequest.changeset(%{name: name, statement_id: statement.id})
+        |> Repo.insert()
+    end
+  end
+
+  @doc """
+  Poses a member's question in Uncategorized and records the category name
+  the member asked for in one transaction, so a refused question leaves no
+  request behind.
+  """
+  @spec create_statement_with_category_request(
+          map(),
+          Pnyx.Accounts.User.t() | nil,
+          binary()
+        ) :: {:ok, Statement.t()} | {:error, :empty | :forbidden | Ecto.Changeset.t()}
+  def create_statement_with_category_request(attrs, user, name) do
+    attrs =
+      attrs
+      |> Map.put("halls", [@uncategorized_hall])
+      |> Map.put("main_hall", @uncategorized_hall)
+
+    Repo.transaction(fn ->
+      case Pnyx.Statements.create_statement(attrs, user) do
+        {:ok, statement} ->
+          case request_category(statement, user, name) do
+            {:ok, _request} -> statement
+            {:error, reason} -> Repo.rollback(reason)
+          end
+
+        {:error, changeset} ->
+          Repo.rollback(changeset)
+      end
+    end)
+  end
+
+  @doc """
+  The requested category names members have typed, grouped without regard to
+  letter case.
+
+  Each group carries the name as the first member typed it, the number of
+  questions asking for it, and those questions. Groups are ordered by the
+  number of requests, largest first, then alphabetically by grouping key.
+  """
+  def list_category_request_groups do
+    CategoryRequest
+    |> join(:inner, [request], statement in assoc(request, :statement))
+    |> order_by([request, _statement], asc: request.inserted_at, asc: request.id)
+    |> select([request, statement], %{
+      name: request.name,
+      name_key: request.name_key,
+      title: statement.title,
+      public_number: statement.public_number
+    })
+    |> Repo.all()
+    |> Enum.group_by(& &1.name_key)
+    |> Enum.map(fn {name_key, rows} ->
+      first = hd(rows)
+
+      %{
+        name_key: name_key,
+        name: first.name,
+        count: length(rows),
+        questions: Enum.map(rows, &%{title: &1.title, public_number: &1.public_number})
+      }
+    end)
+    |> Enum.sort_by(fn group -> {-group.count, group.name_key} end)
+  end
+
+  @doc """
+  Number of recorded category requests. Used by the operator worklist tests
+  and for a quick check that nothing was stored.
+  """
+  @spec count_category_requests() :: non_neg_integer()
+  def count_category_requests, do: Repo.aggregate(CategoryRequest, :count, :id)
 
   @doc """
   Gets a list of halls by their names.

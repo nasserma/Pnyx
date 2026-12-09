@@ -11,6 +11,7 @@ defmodule PnyxWeb.LatestLive.Index do
   alias PnyxWeb.ReturnTo
   alias PnyxWeb.SEO
   alias PnyxWeb.StatementLive.VoteComponent
+  alias Pnyx.Tools.StringUtils
   alias PnyxWeb.Tools.TimeAgo
 
   @per_page 15

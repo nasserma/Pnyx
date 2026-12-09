@@ -530,12 +530,22 @@ defmodule PnyxWeb.StatementLiveTest do
       |> render_submit()
     end
 
-    test "a member sees the category selector on the main question form", %{conn: conn} do
+    test "a member sees every configured category on the main question form", %{conn: conn} do
+      hall_fixture(name: "governance")
+      hall_fixture(name: "finance")
+      hall_fixture(name: "operations")
+
       index_live = open_question_form(conn)
 
-      assert has_element?(index_live, "#hall-search-input")
-      assert has_element?(index_live, "#add-hall-button")
+      # Every configured category is a clickable choice, shown with its first
+      # letter capitalised; the search box is gone because there is nothing to
+      # search when the whole list fits on the screen.
       assert has_element?(index_live, "#uncategorized-chip")
+      assert has_element?(index_live, "#hall-choice-governance", "Governance")
+      assert has_element?(index_live, "#hall-choice-finance", "Finance")
+      assert has_element?(index_live, "#hall-choice-operations", "Operations")
+      refute has_element?(index_live, "#hall-search-input")
+      refute has_element?(index_live, "#hall-choice-uncategorized")
     end
 
     test "a chosen category persists as the main hall", %{conn: conn} do
@@ -543,11 +553,7 @@ defmodule PnyxWeb.StatementLiveTest do
       index_live = open_question_form(conn)
 
       index_live
-      |> element("#hall-search-input")
-      |> render_change(%{"value" => "governance"})
-
-      index_live
-      |> element("#halls-list button", "governance")
+      |> element("#hall-choice-governance")
       |> render_click()
 
       assert has_element?(index_live, "#hall-chip-governance")
@@ -581,28 +587,108 @@ defmodule PnyxWeb.StatementLiveTest do
       assert HallsStatements.count_statements_by_main_hall("uncategorized") == 1
     end
 
-    test "a member typing an unknown category name is refused", %{conn: conn} do
+    test "a member is offered no control that creates a category", %{conn: conn} do
       index_live = open_question_form(conn)
 
-      index_live
-      |> element("#hall-search-input")
-      |> render_change(%{"value" => "brand-new-hall"})
+      # Creating a category is the operator's work: the member sees the
+      # configured choices, the uncategorized queue, and the requested-category
+      # field, which mints nothing.
+      refute has_element?(index_live, "#hall-search-input")
+      refute has_element?(index_live, "#add-hall-button")
+      assert has_element?(index_live, "#requested-category-input")
+    end
+
+    test "the Request button records the requested category and poses the question in Uncategorized",
+         %{conn: conn} do
+      member = user_fixture()
+      conn = log_in_user(conn, member)
+
+      {:ok, index_live, _html} = live(conn, ~p"/explore")
 
       index_live
-      |> element("#add-hall-button")
+      |> element("button#create-poll-button", "New")
       |> render_click()
 
-      assert has_element?(index_live, "#no-matching-category-hint")
-      refute has_element?(index_live, "#hall-chip-brand-new-hall")
+      assert has_element?(index_live, "#requested-category-input")
+      assert has_element?(index_live, "#request-category-button", "Request")
 
-      publish_own(index_live, "A question with a refused category")
+      response =
+        index_live
+        |> form("#statement-form",
+          statement: %{
+            "title" => "A question asking for a category nobody configured",
+            "requested_category" => "Research policy"
+          }
+        )
+        |> put_submitter("#request-category-button")
+        |> render_submit()
 
-      statement = Statements.get_statement!(title: "A question with a refused category")
+      statement =
+        Statements.get_statement!(title: "A question asking for a category nobody configured")
 
-      assert is_nil(Halls.get_by_name("brand-new-hall"))
+      assert statement.user_id == member.id
 
       assert %Pnyx.Halls.Hall{name: "uncategorized"} =
                HallsStatements.get_main_hall(statement.id)
+
+      # A notice put on the socket before a redirect to another page is
+      # carried to that page as a signed message, so it is a string here.
+      assert {:error, {:redirect, %{to: to, flash: notice}}} = response
+      assert is_binary(notice)
+      assert to == ~p"/question/#{statement.public_number}"
+
+      assert [%{name: "Research policy", name_key: "research policy", count: 1}] =
+               Halls.list_category_request_groups()
+    end
+
+    test "Request with an empty field records nothing and shows an error", %{conn: conn} do
+      index_live = open_question_form(conn)
+
+      html =
+        index_live
+        |> form("#statement-form",
+          statement: %{"title" => "A question with no requested category name"}
+        )
+        |> put_submitter("#request-category-button")
+        |> render_submit()
+
+      assert html =~ "Enter the name of the category you would like to request."
+      assert has_element?(index_live, "#requested-category-error")
+      assert Halls.count_category_requests() == 0
+
+      assert_raise Ecto.NoResultsError, fn ->
+        Statements.get_statement!(title: "A question with no requested category name")
+      end
+    end
+
+    test "a request is attached to the signed-in member's own question", %{conn: conn} do
+      member = user_fixture()
+      conn = log_in_user(conn, member)
+
+      {:ok, index_live, _html} = live(conn, ~p"/explore")
+
+      index_live
+      |> element("button#create-poll-button", "New")
+      |> render_click()
+
+      index_live
+      |> form("#statement-form",
+        statement: %{
+          "title" => "A question that keeps its own author",
+          "requested_category" => "Operations"
+        }
+      )
+      |> put_submitter("#request-category-button")
+      |> render_submit()
+
+      statement = Statements.get_statement!(title: "A question that keeps its own author")
+      assert statement.user_id == member.id
+
+      assert [%{count: 1, questions: [%{public_number: public_number, title: title}]}] =
+               Halls.list_category_request_groups()
+
+      assert public_number == statement.public_number
+      assert title == statement.title
     end
 
     test "a waiting_list member is redirected to the waiting-list notice", %{conn: conn} do

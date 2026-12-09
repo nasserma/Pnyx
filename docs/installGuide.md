@@ -179,6 +179,7 @@ Runtime-wide (all environments):
 | `FEATURE_FLAGS` | Comma/semicolon `flag=value` overrides, e.g. `delegation_enabled=true,membership_approval_mode=true`. |
 | `QUESTION_SIMILARITY_THRESHOLD` | Trigram similarity score (0–1) at which a member's new question is held for operator approval at `/admin/questions`; default `0.45`. Absent, malformed or out of range keeps the default. |
 | `INSTANCE_TIME_ZONE` | The instance's time zone as a zone name (`Etc/UTC` is the default; `America/Toronto` is an example). The email about questions goes out at 07:00 in this zone, daylight saving included. A value that is not a known zone name stops the boot. |
+| `OPERATOR_EMAIL_FREQUENCY` | Cadence of the operator email that lists the actions waiting on the three Admin worklists: `daily` or `weekly` (the default when absent or empty). It is sent at 07:00 in `INSTANCE_TIME_ZONE`. A value that is neither word stops the boot. |
 | `PIN_EMBEDDINGS` | Set `openai` to opt into OpenAI embeddings; anything else keeps the Fake (no member text leaves the instance). |
 | `BASE_URL` | Instance base URL used to derive OIDC redirect URIs. |
 | `OPENAI_API_KEY` / `OPENAI_ORGANIZATION_KEY` | Read only by the opt-in embeddings adapter (`PIN_EMBEDDINGS=openai`); optional and otherwise unused. |

@@ -1,38 +1,37 @@
 <div class="max-w-5xl mx-auto py-6 px-4">
-  <h1 class="text-2xl font-semibold mb-2">Membership Approvals</h1>
+  <h1 class="text-2xl font-semibold mb-2">Membership</h1>
 
   <p class="text-sm text-gray-700 mb-4">
-    Accounts waiting for admission. Approval mode admits every registration to
-    the waiting list; use this list to promote the members whose identity you
-    can vouch for. The matched domain, where shown, is the signal the old
-    email-domain gate would have used. Approval promotes the member to
-    <span class="font-medium">user</span>; deny marks the account
-    <span class="font-medium">blocked</span> — irreversible: the member cannot re-enter even if their
-    email domain matches the gate later.
+    This page lists the members of this instance. Accounts waiting for
+    approval are listed first, so you can decide on them; the members follow
+    in alphabetical order. <span class="font-medium">Approve</span> admits the
+    account as a member. <span class="font-medium">Deny</span> blocks the
+    account, which cannot be undone: the person cannot re-enter this instance.
   </p>
 
   <p class="text-sm mb-6">
     <.link href={~p"/admin/uncategorized"} class="text-indigo-600 hover:underline">
-      Uncategorized →
+      Uncategorized Questions →
     </.link>
   </p>
 
-  <%= if @waiting_list == [] do %>
-    <div id="approvals-empty-state" class="rounded-lg border border-gray-200 bg-white p-6">
-      <p class="text-gray-900 font-medium mb-1">Nothing waiting for approval.</p>
-      <p class="text-sm text-gray-600">
-        Every registration has been reviewed. New members land here when
-        approval mode is on and their email is confirmed.
-      </p>
-    </div>
+  <%= if @accounts == [] do %>
+    <p id="membership-empty-state" class="text-sm text-gray-700">No members yet.</p>
   <% else %>
-    <div class="mb-3 text-sm text-gray-700">
-      {@count} {if @count == 1, do: "account", else: "accounts"} waiting for approval.
-    </div>
+    <%= if @count == 0 do %>
+      <p id="membership-no-waiting" class="text-sm text-gray-700 mb-4">
+        No accounts are waiting for approval.
+      </p>
+    <% else %>
+      <p class="text-sm text-gray-700 mb-4">
+        <span id="membership-waiting-count">{@count}</span>
+        {if @count == 1, do: "account is", else: "accounts are"} waiting for approval.
+      </p>
+    <% end %>
 
-    <div class="space-y-4">
+    <section :if={@waiting != []} id="membership-waiting" class="space-y-4 mb-8">
       <div
-        :for={entry <- @waiting_list}
+        :for={entry <- @waiting}
         id={"approval-#{entry.user.id}"}
         class="border rounded p-4 bg-white shadow-sm"
       >
@@ -53,14 +52,19 @@
               </span>
             </div>
             <div class="text-sm text-gray-600 mt-1">
-              Role: {entry.user.role}
-              · Registered {entry.user.inserted_at}
+              Registered {entry.user.inserted_at}
             </div>
             <div :if={entry.user.orcid_id} class="text-sm text-gray-600 mt-1">
               ORCID: {entry.user.orcid_id}
             </div>
             <div :if={entry.matched_domain} class="text-sm text-gray-600 mt-1">
               Matched domain: {entry.matched_domain}
+            </div>
+            <div
+              id={"approval-status-#{entry.user.id}"}
+              class="text-sm font-medium text-amber-700 mt-2"
+            >
+              Waiting for approval
             </div>
           </div>
           <div class="text-xs text-gray-500">
@@ -87,6 +91,45 @@
           </button>
         </div>
       </div>
-    </div>
+    </section>
+
+    <section :if={@members != []} id="membership-members">
+      <h2 class="text-lg font-semibold mb-3">Members</h2>
+
+      <div class="space-y-4">
+        <div
+          :for={entry <- @members}
+          id={"approval-#{entry.user.id}"}
+          class="border rounded p-4 bg-white shadow-sm"
+        >
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <div class="text-lg font-medium text-gray-900">
+                {entry.user.email || "no email on file"}
+              </div>
+              <div
+                :if={entry.name}
+                id={"approval-name-#{entry.user.id}"}
+                class="text-sm text-gray-900 mt-1"
+              >
+                {entry.name}
+              </div>
+              <div class="text-sm text-gray-600 mt-1">
+                Registered {entry.user.inserted_at}
+              </div>
+              <div
+                id={"approval-status-#{entry.user.id}"}
+                class="text-sm text-gray-700 mt-2"
+              >
+                Member
+              </div>
+            </div>
+            <div class="text-xs text-gray-500">
+              #{entry.user.id}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   <% end %>
 </div>

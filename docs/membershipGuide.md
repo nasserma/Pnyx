@@ -131,6 +131,41 @@ date, or both, as you choose. You can also choose to include the
 questions whose voting ended since the previous email, each with its
 outcome.
 
+## Using Pnyx on your phone
+
+Both ways show the same pages and the same sign-in. The bookmark suits most members
+and is the only way on iPhone; Pnyx Participate suits Android members who prefer an app.
+
+### Install from the browser
+
+On Android, in Chrome:
+
+1. Open the address of your organization's instance.
+2. Open the browser menu.
+3. Choose "Add to Home screen" or "Install app", then confirm.
+
+On iPhone, in Safari:
+
+1. Open the address of your organization's instance.
+2. Tap the Share button.
+3. Choose "Add to Home Screen", then confirm.
+
+The site then opens full-screen from its own icon. Menu names differ slightly
+between phone models, and nothing is installed from outside the browser.
+
+### Pnyx Participate for Android
+
+Pnyx Participate is an Android app that shows the same pages and has no
+operator screens. Your operator gives you the app file when you want the app:
+open the file and follow the prompts on your phone, which asks once for
+permission to install from that source. On first open, type the address of
+your organization's instance once, and the app remembers it. The overflow menu
+has one action, Change instance, which forgets the address and the session.
+The app is still being built.
+
+A sign-out on your phone signs you out only there. Changing or losing your
+phone loses nothing, because everything is stored by the instance.
+
 ## Getting help
 
 Two independent things are configurable here — where the `/contact` form

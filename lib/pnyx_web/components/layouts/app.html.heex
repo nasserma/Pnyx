@@ -1,5 +1,11 @@
+<%!-- Owner ruling 2026-12-08: the Admin entry carries the total waiting in
+    the three approval queues. The layouts render on every page, so the
+    count runs once per render and only for an operator session. --%>
+<% admin_queue_counts =
+  if Pnyx.Accounts.admin?(assigns[:current_user]), do: Pnyx.AdminQueues.counts() %>
 <.top_header
   current_user={assigns[:current_user]}
+  admin_queue_counts={admin_queue_counts}
   votes_count={if assigns[:votes_count], do: @votes_count}
   user_votes_count={if assigns[:user_votes_count], do: @user_votes_count}
   page={assigns[:page]}
@@ -29,5 +35,5 @@
   </div>
 </main>
 <%= if assigns[:page_title] && @page_title != "Welcome" do %>
-  <.footer current_user={assigns[:current_user]} />
+  <.footer current_user={assigns[:current_user]} admin_queue_counts={admin_queue_counts} />
 <% end %>

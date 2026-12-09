@@ -69,7 +69,7 @@
             href={~p"/h/#{question.hall}"}
             class="shrink-0 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-200"
           >
-            {String.replace(question.hall, "-", " ")}
+            {StringUtils.category_label(question.hall)}
           </.link>
         </div>
       </li>

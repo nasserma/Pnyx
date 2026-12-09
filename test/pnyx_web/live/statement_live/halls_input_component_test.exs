@@ -30,11 +30,21 @@ defmodule PnyxWeb.StatementLive.HallsInputComponentTest do
     assert html =~ ~s(phx-click="pick_uncategorized")
   end
 
-  test "renders the search input and add button" do
+  # A member is never offered a control that creates a category: the search
+  # input and the add button exist only for an account allowed to create one.
+  test "renders no search input and no add button" do
     html = render_input()
 
-    assert html =~ ~s(id="hall-search-input")
-    assert html =~ ~s(id="add-hall-button")
+    refute html =~ ~s(id="hall-search-input")
+    refute html =~ ~s(id="add-hall-button")
+  end
+
+  # Shown only where the parent asks for it: the new-question form.
+  test "renders the requested category field and its button when asked" do
+    html = render_input(category_request?: true)
+
+    assert html =~ ~s(id="requested-category-input")
+    assert html =~ ~s(id="request-category-button")
   end
 
   test "member copy explains the uncategorized escape hatch" do

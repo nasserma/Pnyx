@@ -44,6 +44,9 @@ defmodule PnyxWeb.AdminLive.OperatorsTest do
       assert html =~ "Find a member"
       assert html =~ "Current operators"
       assert html =~ operator.email
+      # The queue's display name (owner ruling 2026-12-08).
+      assert html =~ "Uncategorized Questions →"
+      refute html =~ "Uncategorized →"
     end
   end
 

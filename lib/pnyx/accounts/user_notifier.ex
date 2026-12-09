@@ -8,9 +8,13 @@ defmodule Pnyx.Accounts.UserNotifier do
 
   require Logger
 
+  alias Pnyx.Accounts
   alias Pnyx.Mailer
   alias Pnyx.Contact
   alias Pnyx.Accounts.User
+  alias Pnyx.Halls
+  alias Pnyx.HallsStatements
+  alias Pnyx.Statements
   alias Pnyx.Statements.QuestionEmailQueries
 
   # Delivers the email using the application mailer.
@@ -36,9 +40,7 @@ defmodule Pnyx.Accounts.UserNotifier do
       {:error, reason} = failure ->
         # The subject names the mail type; the recipient and body (a one-time
         # code) stay out of the log line.
-        Logger.error(
-          "Mail not delivered (#{email.subject}): #{Mailer.redact_error(reason)}"
-        )
+        Logger.error("Mail not delivered (#{email.subject}): #{Mailer.redact_error(reason)}")
 
         failure
     end
@@ -255,6 +257,146 @@ defmodule Pnyx.Accounts.UserNotifier do
     end
   end
 
+  @operator_email_subject "Actions waiting on Pnyx"
+
+  @doc """
+  Builds the email that lists, for an operator, the actions waiting on the
+  three operator worklists: Membership, Question Approvals and
+  Uncategorized Questions.
+
+  The three lists are the queries those pages read, so the counts in the
+  email equal the counts on the pages. A section appears only when it has
+  items, and each section carries the link to its page. The email lists
+  everything waiting at the moment it is built; it names no vote and no
+  voter, and it is separate from the email about questions.
+
+  Returns `{:ok, email}`, or `{:error, :nothing_to_send}` when all three
+  lists are empty: no email is built then.
+  """
+  @spec build_operator_email(User.t()) :: {:ok, Swoosh.Email.t()} | {:error, :nothing_to_send}
+  def build_operator_email(%User{} = operator) do
+    membership = Accounts.list_waiting_list_users()
+    waiting = Statements.list_statements_waiting_for_approval()
+    uncategorized = HallsStatements.list_statements_by_main_hall(Halls.uncategorized_hall())
+
+    if membership == [] and waiting == [] and uncategorized == [] do
+      {:error, :nothing_to_send}
+    else
+      text = render_operator_email(membership, waiting, uncategorized)
+
+      email =
+        new()
+        |> to(operator.email)
+        |> from({"Pnyx", Contact.sender_address()})
+        |> subject(@operator_email_subject)
+        |> text_body(text)
+
+      {:ok, email}
+    end
+  end
+
+  @doc """
+  Builds the operator email with `build_operator_email/1` and delivers it.
+  Returns `{:ok, email}` when sent, `{:error, :nothing_to_send}` when
+  there is nothing to write about, or the mailer's `{:error, reason}` when
+  delivery fails.
+  """
+  @spec deliver_operator_email(User.t()) ::
+          {:ok, Swoosh.Email.t()} | {:error, :nothing_to_send} | {:error, term()}
+  def deliver_operator_email(%User{} = operator) do
+    case build_operator_email(operator) do
+      {:ok, email} -> deliver_built(email)
+      {:error, :nothing_to_send} = nothing -> nothing
+    end
+  end
+
+  defp render_operator_email(membership, waiting, uncategorized) do
+    sections =
+      [
+        operator_section(
+          "Membership",
+          membership,
+          &membership_entry/1,
+          "Membership",
+          "#{instance_url()}/admin/approvals"
+        ),
+        operator_section(
+          "Questions waiting for approval",
+          waiting,
+          &question_entry/1,
+          "Question Approvals",
+          "#{instance_url()}/admin/questions"
+        ),
+        operator_section(
+          "Uncategorized questions",
+          uncategorized,
+          &question_entry/1,
+          "Uncategorized Questions",
+          "#{instance_url()}/admin/uncategorized"
+        )
+      ]
+      |> Enum.reject(&is_nil/1)
+
+    footer =
+      section(
+        "You receive this email because you are an operator of this instance. " <>
+          "It is sent at the instance's cadence and cannot be switched off.",
+        "The Pnyx Team"
+      )
+
+    (["Actions waiting on Pnyx", operator_summary_line(membership, waiting, uncategorized)] ++
+       sections ++ [footer])
+    |> Enum.join("\n\n")
+    |> Kernel.<>("\n")
+  end
+
+  defp operator_section(_heading, [], _entry, _page, _url), do: nil
+
+  defp operator_section(heading, items, entry, page, url) do
+    section(
+      "#{heading} (#{length(items)})",
+      numbered_entries(items, entry) <> "\n\nOpen #{page}: #{url}"
+    )
+  end
+
+  defp operator_summary_line(membership, waiting, uncategorized) do
+    parts =
+      [
+        count_phrase(length(membership), "membership approval", "membership approvals"),
+        count_phrase(length(waiting), "question for approval", "questions for approval"),
+        count_phrase(length(uncategorized), "uncategorized question", "uncategorized questions")
+      ]
+      |> Enum.reject(&is_nil/1)
+
+    total = length(membership) + length(waiting) + length(uncategorized)
+    verb = if total == 1, do: "action is", else: "actions are"
+
+    "#{total} #{verb} waiting for an operator: #{join_phrases(parts)}."
+  end
+
+  defp count_phrase(0, _singular, _plural), do: nil
+  defp count_phrase(1, singular, _plural), do: "1 #{singular}"
+  defp count_phrase(count, _singular, plural), do: "#{count} #{plural}"
+
+  defp join_phrases([one]), do: one
+
+  defp join_phrases(parts) do
+    {last, rest} = List.pop_at(parts, -1)
+    Enum.join(rest, ", ") <> " and " <> last
+  end
+
+  defp membership_entry(user) do
+    name = Accounts.display_name(user) || "no name on file"
+
+    [name, "   Registered #{format_date(user.inserted_at)}"]
+    |> Enum.join("\n")
+  end
+
+  defp question_entry(question) do
+    [question.title, "   Posed #{format_date(question.inserted_at)}"]
+    |> Enum.join("\n")
+  end
+
   defp ended_with_outcome(since, now) do
     questions = QuestionEmailQueries.ended_questions(since, now)
     outcomes = QuestionEmailQueries.outcomes(Enum.map(questions, & &1.id))
@@ -348,6 +490,11 @@ defmodule Pnyx.Accounts.UserNotifier do
   # instance has no time zone database to render them otherwise.
   defp format_date(%DateTime{} = datetime),
     do: Calendar.strftime(datetime, "%-d %B %Y at %H:%M UTC")
+
+  # A registration or a posing time is stored without a time zone; the
+  # operator email shows the date only.
+  defp format_date(%NaiveDateTime{} = datetime),
+    do: Calendar.strftime(datetime, "%-d %B %Y")
 
   defp format_date(nil), do: "not set yet"
 end

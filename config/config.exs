@@ -119,7 +119,11 @@ oban_plugins =
          # runtime.exs). The queue's own clock is UTC, so the worker is
          # woken every hour and sends only in the hour that is 07:00 in
          # the instance's time zone: one sending run a day.
-         {"0 * * * *", Pnyx.Workers.QuestionEmailWorker}
+         {"0 * * * *", Pnyx.Workers.QuestionEmailWorker},
+         # The email to operators lists the actions waiting on the three
+         # Admin worklists. It follows the same hour in the instance's time
+         # zone and sends daily or weekly (OPERATOR_EMAIL_FREQUENCY).
+         {"0 * * * *", Pnyx.Workers.OperatorEmailWorker}
        ]}
       | oban_plugins
     ]

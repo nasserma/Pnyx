@@ -156,11 +156,14 @@ per instance with `FEATURE_FLAGS=membership_approval_mode=true`.
   on the worklist, telling an operator which registrations the old rule
   would have admitted. Admission is entirely an operator decision.
 
-The worklist is Membership Approvals at `/admin/approvals` (operator-only),
-reached from the Admin page at `/admin`. It lists the accounts
-sitting in `waiting_list`, with the ORCID identity and the matched
+The page is Membership at `/admin/approvals` (operator-only), reached
+from the Admin page at `/admin`. It lists every account of the instance
+except a blocked one: the accounts sitting in `waiting_list` come first,
+so an operator can act on them, and the members follow in alphabetical
+order. A waiting account shows the ORCID identity and the matched
 allowlisted domain where present, and offers **Approve** and
-**Deny (block)** actions.
+**Deny (block)** actions; an approved account shows the status Member and
+no action.
 
 Each row also shows the member's name and, beside it, the organisation
 from the most recent entry in their cached public ORCID employments, next
@@ -210,7 +213,7 @@ so a caller who is not an operator changes nothing.
 
 - There is no hall-administration page. The operator surfaces are the Admin
   page at `/admin`, which links to Question Approvals, Uncategorized,
-  Membership Approvals and Operators, plus the `/oban` dashboard. Halls are
+  Membership and Operators, plus the `/oban` dashboard. Halls are
   created by an operator from the question
   form's hall input — free-text naming there is operator-only
   (`Halls.filter_creatable/2` strips a member-supplied new name) — or by the
@@ -287,6 +290,35 @@ universal since `1ab518cd`). Reads are unaffected. With it on:
 - With neither set, a member has no in-product route to the operators and no
   address to fall back to — the form refuses and the legal pages render the
   neutral placeholder.
+
+Operators receive one email that lists the actions waiting on them: the
+accounts on Membership, the questions on Question Approvals and
+the questions on Uncategorized, each section with its count and a link to
+its page. It is sent at 07:00 in the instance's time zone
+(`INSTANCE_TIME_ZONE`), daily or weekly as `OPERATOR_EMAIL_FREQUENCY`
+sets (weekly when unset), and only when at least one of the three lists
+has an item. Every operator account with a confirmed address receives it,
+in addition to any member email that account chose. Operators cannot
+switch it off.
+
+## Members on phones
+
+Members can use Pnyx on a phone in two ways: installed from their browser as a
+home-screen bookmark, or through the Pnyx Participate app for Android. Both
+show the same pages and the same sign-in. The steps are in the member guide
+(`docs/membershipGuide.md`, and the Help page at `/help`).
+
+The instance does not distribute the app. Pnyx Participate is still being
+built; when a member wants it, the operator gives them the app file, and the
+member opens it and follows the prompts on the phone, which asks once for
+permission to install from that source. The operator also tells members the
+address of the instance, because the app asks for it on first open and
+remembers it afterwards; its single menu action, Change instance, forgets the
+address and the session.
+
+Nothing on the server changes for either way. The bookmark and the app both
+open the same pages, and neither needs a setting, a worker or an account
+change on the instance.
 
 ## Legal pages (4.6)
 

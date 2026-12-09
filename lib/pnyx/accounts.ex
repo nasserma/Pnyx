@@ -1909,6 +1909,74 @@ defmodule Pnyx.Accounts do
   end
 
   @doc """
+  Number of accounts on the approval worklist.
+
+  The WHERE clause is the one `list_waiting_list_users/0` uses, so the
+  number on the Admin page and the rows on the worklist page can never
+  disagree.
+  """
+  @spec count_waiting_list_users() :: non_neg_integer()
+  def count_waiting_list_users do
+    User
+    |> where([u], u.role == "waiting_list")
+    |> select([u], count(u.id))
+    |> Repo.one()
+  end
+
+  @doc """
+  Lists what the Membership page shows (owner instruction 2026-12-08):
+  every account except a blocked one, the accounts waiting for approval
+  first, then the members, each group in alphabetical order.
+
+  Within a group the order follows the display name where the account has
+  one, otherwise the email address, compared without regard to letter
+  case; the id breaks a tie. Operators are members and are listed with
+  them. Blocked accounts are left out: a deny is final.
+
+  One query loads the rows with the author preloaded, and the order is
+  applied in memory, so the page reads the accounts once for the whole
+  list. The waiting group is the one `list_waiting_list_users/0` lists,
+  and `count_waiting_list_users/0` counts it.
+  """
+  @spec list_membership_accounts() :: [User.t()]
+  def list_membership_accounts do
+    User
+    |> where([u], u.role != "blocked")
+    |> preload(:author)
+    |> Repo.all()
+    |> Enum.sort_by(&membership_order_key/1)
+  end
+
+  # {group, sort text, id}: group 0 is waiting for approval, group 1 is
+  # every other listed account. The sort text is the display name when the
+  # account has one, otherwise the email address, downcased so the order
+  # ignores letter case. The id keeps the order total.
+  defp membership_order_key(%User{} = user) do
+    group = if user.role == "waiting_list", do: 0, else: 1
+    {group, String.downcase(display_name(user) || user.email || ""), user.id}
+  end
+
+  @doc """
+  The name to show an operator for an account: the author's name captured
+  at sign-up. Absent when none was captured, when the author is not
+  loaded, or when the stored value is the placeholder written at
+  registration, which is not a name to show.
+
+  The Membership page and the operator email both read this one rule, so
+  the name in the email is the name on the page.
+  """
+  @spec display_name(User.t()) :: String.t() | nil
+  def display_name(%User{author: %{name: name}}) when is_binary(name) do
+    case String.trim(name) do
+      "" -> nil
+      "Member" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  def display_name(_user), do: nil
+
+  @doc """
   Approves a waiting-list account: promotes `waiting_list -> user`.
 
   Refuses anything that is not on the waiting list, so the worklist can

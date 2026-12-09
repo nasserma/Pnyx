@@ -19,6 +19,7 @@ defmodule PnyxWeb.StatementLive.Show do
   alias Pnyx.Votes.VoteFrequencies
   alias PnyxWeb.ReturnTo
   alias PnyxWeb.SEO
+  alias Pnyx.Tools.StringUtils
 
   @impl true
   def mount(_, session, socket) do

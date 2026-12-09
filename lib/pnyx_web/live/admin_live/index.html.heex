@@ -13,6 +13,9 @@
     >
       <h2 class="text-lg font-semibold text-gray-900">
         <.link href={~p"/admin/questions"} class="hover:underline">Question Approvals</.link>
+        <span id="question-approvals-count" class="ml-2 text-sm font-normal text-gray-500">
+          {@counts.question_approvals}
+        </span>
       </h2>
       <p class="mt-1 text-sm text-gray-600">
         Questions held by the similarity check, waiting for an operator
@@ -25,9 +28,11 @@
       class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
     >
       <h2 class="text-lg font-semibold text-gray-900">
-        <.link href={~p"/admin/uncategorized"} class="hover:underline">Uncategorized</.link>
+        <.link href={~p"/admin/uncategorized"} class="hover:underline">
+          Uncategorized Questions
+        </.link>
         <span id="uncategorized-count" class="ml-2 text-sm font-normal text-gray-500">
-          {@uncategorized_count}
+          {@counts.uncategorized_questions}
         </span>
       </h2>
       <p class="mt-1 text-sm text-gray-600">
@@ -41,10 +46,14 @@
       class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
     >
       <h2 class="text-lg font-semibold text-gray-900">
-        <.link href={~p"/admin/approvals"} class="hover:underline">Membership Approvals</.link>
+        <.link href={~p"/admin/approvals"} class="hover:underline">Membership</.link>
+        <span id="membership-approvals-count" class="ml-2 text-sm font-normal text-gray-500">
+          {@counts.membership_approvals}
+        </span>
       </h2>
       <p class="mt-1 text-sm text-gray-600">
-        Registrations waiting for an operator decision on membership.
+        Every account of this instance, with the accounts waiting for
+        approval first and the controls to approve or deny.
       </p>
     </li>
 

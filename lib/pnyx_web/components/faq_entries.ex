@@ -161,6 +161,30 @@ defmodule PnyxWeb.Components.FaqEntries do
           </p>
         </dd>
       </div>
+
+      <div id="phone" class="pt-8 lg:grid lg:grid-cols-12 lg:gap-8">
+        <dt class="text-base font-semibold leading-7 text-gray-900 lg:col-span-5">
+          How do I use Pnyx on my phone?
+        </dt>
+        <dd class="mt-4 lg:col-span-7 lg:mt-0">
+          <p class="text-base leading-7 text-gray-600">
+            Install it from the browser on your phone. On Android, open the instance address in
+            Chrome, open the browser menu and choose "Add to Home screen" or "Install app". On
+            iPhone, open the address in Safari, tap the Share button and choose "Add to Home
+            Screen". It then opens full-screen from its own icon, and nothing is installed from
+            outside the browser.
+          </p>
+          <p class="text-base leading-7 text-gray-600 pt-4">
+            Or use Pnyx Participate, an Android app for members who prefer an app. The operator
+            of your instance gives you the app file: open it and follow the prompts on your
+            phone, then type the address of your organization's instance once on first open, and
+            the app remembers it. The app is still being built.
+          </p>
+          <p class="text-base leading-7 text-gray-600 pt-4">
+            The member guide, in Help once you are signed in, gives both sets of steps in full.
+          </p>
+        </dd>
+      </div>
     </dl>
     """
   end

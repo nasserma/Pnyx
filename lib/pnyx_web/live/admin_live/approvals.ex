@@ -1,11 +1,16 @@
 defmodule PnyxWeb.AdminLive.Approvals do
   @moduledoc """
-  Admin approval worklist (Wave 1 alpha).
+  The Membership page (owner instruction 2026-12-08).
 
-  Lists the accounts sitting in `waiting_list` — the membership queue the
-  `:membership_approval_mode` gate fills — with the signal that would have
-  admitted them under the old email-domain rule: an ORCID identity where
-  present, and the matched allowlisted domain where present.
+  Lists every account of this instance except a blocked one, with the
+  accounts waiting for approval at the top so an operator can act on them,
+  then the members in alphabetical order. Operators are members and are
+  listed with them.
+
+  The waitlist row carries the signal that would have admitted the account
+  under the old email-domain rule: an ORCID identity where present, the
+  author's name where present, and the matched allowlisted domain where
+  present.
 
   Two actions, both membership transitions (owner ruling 2026-10-13,
   roadmap §7.1): approve promotes `waiting_list -> user`; deny marks the
@@ -30,8 +35,8 @@ defmodule PnyxWeb.AdminLive.Approvals do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:page_title, "Membership Approvals")
-     |> load_waiting_list()}
+     |> assign(:page_title, "Membership")
+     |> load_members()}
   end
 
   @impl true
@@ -79,13 +84,13 @@ defmodule PnyxWeb.AdminLive.Approvals do
                 {:noreply,
                  socket
                  |> put_flash(:info, "Denied #{denied.email || "the member"} — account blocked.")
-                 |> load_waiting_list()}
+                 |> load_members()}
 
               {:error, :not_waiting_list} ->
                 {:noreply,
                  socket
                  |> put_flash(:error, "That account is not on the waiting list.")
-                 |> load_waiting_list()}
+                 |> load_members()}
 
               {:error, _changeset} ->
                 {:noreply, put_flash(socket, :error, "Could not deny the account.")}
@@ -106,26 +111,39 @@ defmodule PnyxWeb.AdminLive.Approvals do
         {:noreply,
          socket
          |> put_flash(:info, "Approved #{approved.email || "the member"}.")
-         |> load_waiting_list()}
+         |> load_members()}
 
       {:error, :not_waiting_list} ->
         {:noreply,
          socket
          |> put_flash(:error, "That account is not on the waiting list.")
-         |> load_waiting_list()}
+         |> load_members()}
 
       {:error, _changeset} ->
         {:noreply, put_flash(socket, :error, "Could not approve the account.")}
     end
   end
 
-  defp load_waiting_list(socket) do
-    accounts = Accounts.list_waiting_list_users()
+  # One query for the accounts, one for their ORCID profiles and one for the
+  # sign-in providers; nothing is read per row. The waiting number is
+  # `Accounts.count_waiting_list_users/0`, the count the Admin page shows, so
+  # the two cannot disagree.
+  defp load_members(socket) do
+    accounts = Accounts.list_membership_accounts()
     profiles = Pnyx.Orcid.OrcidProfile.by_user_ids(Enum.map(accounts, & &1.id))
+    providers = Map.new(Oidc.list_providers(), &{&1.name, &1})
+
+    entries =
+      Enum.map(
+        accounts,
+        &with_signal(&1, Map.get(profiles, &1.id), Map.get(providers, &1.provider))
+      )
 
     assign(socket,
-      waiting_list: Enum.map(accounts, &with_signal(&1, Map.get(profiles, &1.id))),
-      count: length(accounts)
+      accounts: entries,
+      waiting: Enum.filter(entries, & &1.waiting),
+      members: Enum.reject(entries, & &1.waiting),
+      count: Accounts.count_waiting_list_users()
     )
   end
 
@@ -138,29 +156,13 @@ defmodule PnyxWeb.AdminLive.Approvals do
   # already holds: the author's name (captured at ORCID sign-up) and the
   # cached public employments. Both are display signals an operator uses to
   # recognise the person; neither is a gate.
-  defp with_signal(user, profile) do
-    provider =
-      with name when is_binary(name) <- user.provider do
-        Oidc.get_provider_by_name(name)
-      end
-
+  defp with_signal(user, profile, provider) do
     %{
       user: user,
+      waiting: Accounts.in_waiting_list?(user),
       matched_domain: Oidc.matched_domain(provider, user.email),
-      name: display_name(user),
+      name: Accounts.display_name(user),
       employer: Pnyx.Orcid.OrcidProfile.latest_organization_name(profile && profile.employments)
     }
   end
-
-  # "Member" is the placeholder written when no name was captured; it is
-  # not a name to show an operator.
-  defp display_name(%{author: %{name: name}}) when is_binary(name) do
-    case String.trim(name) do
-      "" -> nil
-      "Member" -> nil
-      trimmed -> trimmed
-    end
-  end
-
-  defp display_name(_user), do: nil
 end

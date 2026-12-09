@@ -18,12 +18,13 @@ defmodule PnyxWeb.AdminLive.Uncategorized do
 
   alias Pnyx.Halls
   alias Pnyx.HallsStatements
+  alias Pnyx.Tools.StringUtils
 
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:page_title, "Uncategorized")
+     |> assign(:page_title, "Uncategorized Questions")
      |> assign(:halls, Halls.list_halls(order_by: [asc: :name]))
      |> assign(:recategorizing_id, nil)}
   end
@@ -81,7 +82,8 @@ defmodule PnyxWeb.AdminLive.Uncategorized do
     assign(socket,
       uncategorized_hall: hall,
       statements: HallsStatements.list_statements_by_main_hall(hall),
-      count: HallsStatements.count_statements_by_main_hall(hall)
+      count: HallsStatements.count_statements_by_main_hall(hall),
+      category_request_groups: Halls.list_category_request_groups()
     )
   end
 
@@ -96,4 +98,11 @@ defmodule PnyxWeb.AdminLive.Uncategorized do
   end
 
   defp statement_hall_names(_statement), do: []
+
+  # Anchor for one requested-category line. The grouping key may hold spaces
+  # or characters an id cannot; only the anchor is tidied, the name shown is
+  # the one the member typed.
+  defp requested_category_id(name_key) do
+    "requested-category-" <> String.replace(name_key, ~r/[^a-zA-Z0-9]+/u, "-")
+  end
 end

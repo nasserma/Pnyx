@@ -2,8 +2,13 @@ defmodule PnyxWeb.AdminLive.IndexTest do
   @moduledoc """
   Owner ruling 2026-12-06: `/admin` is the one operator administration page
   and lists the four sections in a fixed order, each with a one-line
-  description and a link to its page. A count appears beside a heading only
-  where the section's own page already has a count query.
+  description and a link to its page.
+
+  Owner ruling 2026-12-08: the three approval sections are action queues
+  and each shows the number of items waiting, taken from the same count
+  query its worklist page reads. The queue named Uncategorized is called
+  Uncategorized Questions on this page and on its own page; the category a
+  member picks when posing a question keeps the name Uncategorized.
   """
   use PnyxWeb.ConnCase
 
@@ -12,6 +17,7 @@ defmodule PnyxWeb.AdminLive.IndexTest do
   import Pnyx.StatementsFixtures
 
   alias Pnyx.Accounts
+  alias Pnyx.AdminQueues
   alias Pnyx.Halls
   alias Pnyx.HallsStatements
   alias Pnyx.Statements
@@ -50,6 +56,14 @@ defmodule PnyxWeb.AdminLive.IndexTest do
     href
   end
 
+  defp text_of(view, selector) do
+    view
+    |> element(selector)
+    |> render()
+    |> String.replace(~r/<[^>]*>/, "")
+    |> String.trim()
+  end
+
   describe "access control" do
     test "redirects a signed-in member home with an operator-needed flash", %{conn: conn} do
       conn = log_in_as_user(conn)
@@ -77,8 +91,8 @@ defmodule PnyxWeb.AdminLive.IndexTest do
       sections =
         [
           {"#admin-section-question-approvals", "/admin/questions", "Question Approvals"},
-          {"#admin-section-uncategorized", "/admin/uncategorized", "Uncategorized"},
-          {"#admin-section-membership-approvals", "/admin/approvals", "Membership Approvals"},
+          {"#admin-section-uncategorized", "/admin/uncategorized", "Uncategorized Questions"},
+          {"#admin-section-membership-approvals", "/admin/approvals", "Membership"},
           {"#admin-section-operators", "/admin/operators", "Operators"}
         ]
 
@@ -102,35 +116,85 @@ defmodule PnyxWeb.AdminLive.IndexTest do
       end
     end
 
-    test "shows a count only where the section page already has one", %{conn: conn} do
+    test "each approval section shows the number its worklist page lists, on mixed data", %{
+      conn: conn
+    } do
       conn = log_in_as_admin(conn)
+
+      # Items in each of the three queues.
       uncategorized_statement!("Should the city add a second recycling depot?")
       uncategorized_statement!("Should the library open on Sundays?")
-      waiting_question()
+      question = waiting_question()
       waiting_list_user!()
+
+      # Questions and accounts that look similar and are not in a queue:
+      # an open question filed in a real hall, an approved member, an
+      # operator and a blocked account.
+      filed = statement_fixture(%{title: "Should the city pave the market square?"})
+      {:ok, _} = HallsStatements.sync!(filed.id, %{main_tag: "transport", other_tags: []})
+      member = user_fixture()
+      _operator = admin_fixture()
+      {:ok, _blocked} = Accounts.update_role(user_fixture(), "blocked")
 
       {:ok, view, _html} = live(conn, ~p"/admin")
 
-      # Uncategorized reuses the worklist's own count query.
-      assert view |> element("#uncategorized-count") |> render() =~ "2"
+      # The numbers on the page are the three queue sizes, and each one
+      # equals the length of the list its worklist page reads.
+      # A question posed with no category chosen is filed in the
+      # uncategorized queue, as it is for members. The earlier question a
+      # waiting question needs (see waiting_question/0) is one of those, so
+      # the queue here holds three: the two above and that earlier one.
+      assert AdminQueues.counts() == %{
+               question_approvals: 1,
+               uncategorized_questions: 3,
+               membership_approvals: 1
+             }
 
-      # The waiting-question queue and the membership waiting list have no
-      # count query, so their headings carry no number even with rows in
-      # those queues.
-      for id <- [
-            "#admin-section-question-approvals",
-            "#admin-section-membership-approvals",
-            "#admin-section-operators"
+      assert length(Statements.list_statements_waiting_for_approval()) == 1
+
+      assert length(HallsStatements.list_statements_by_main_hall(Halls.uncategorized_hall())) ==
+               3
+
+      assert length(Accounts.list_waiting_list_users()) == 1
+
+      for {selector, number} <- [
+            {"#question-approvals-count", 1},
+            {"#uncategorized-count", 3},
+            {"#membership-approvals-count", 1}
           ] do
-        heading_text =
-          view
-          |> element("#{id} h2")
-          |> render()
-          |> String.replace(~r/<[^>]*>/, "")
-          |> String.trim()
-
-        refute heading_text =~ ~r/[0-9]/
+        assert text_of(view, selector) == Integer.to_string(number)
       end
+
+      # The question in the queue is the one the worklist carries, and the
+      # approved member is not counted.
+      assert question.approval_state == :waiting
+      refute Enum.any?(Accounts.list_waiting_list_users(), &(&1.id == member.id))
+
+      # Operators is a settings surface, not a queue: no number beside it.
+      refute text_of(view, "#admin-section-operators h2") =~ ~r/[0-9]/
+    end
+
+    test "the sections still carry their links with the queue renamed", %{conn: conn} do
+      conn = log_in_as_admin(conn)
+      {:ok, view, _html} = live(conn, ~p"/admin")
+
+      assert href_of(view, "#admin-section-uncategorized h2 a") == "/admin/uncategorized"
+      assert text_of(view, "#admin-section-uncategorized h2 a") == "Uncategorized Questions"
+    end
+
+    # Owner instruction 2026-12-08: the section is called Membership, and
+    # the number beside it is the number waiting that its page counts.
+    test "the Membership section carries the new name and the waiting number", %{conn: conn} do
+      conn = log_in_as_admin(conn)
+      waiting_list_user!()
+      {:ok, view, _html} = live(conn, ~p"/admin")
+
+      assert href_of(view, "#admin-section-membership-approvals h2 a") == "/admin/approvals"
+      assert text_of(view, "#admin-section-membership-approvals h2 a") == "Membership"
+      assert text_of(view, "#membership-approvals-count") == "1"
+
+      {:ok, _membership_view, membership_html} = live(conn, ~p"/admin/approvals")
+      assert membership_html =~ ~s(id="membership-waiting-count")
     end
   end
 end

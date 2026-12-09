@@ -870,6 +870,22 @@ defmodule Pnyx.Statements do
   end
 
   @doc """
+  Number of questions waiting for an operator's decision.
+
+  The WHERE clause is the one `list_statements_waiting_for_approval/0`
+  uses, so the number on the Admin page and the rows on the worklist page
+  can never disagree.
+  """
+  @spec count_statements_waiting_for_approval() :: non_neg_integer()
+  def count_statements_waiting_for_approval do
+    from(s in Statement,
+      where: s.approval_state == :waiting,
+      select: count(s.id)
+    )
+    |> Repo.one()
+  end
+
+  @doc """
   Questions a member posed that are held back from voting: waiting for an
   operator's approval or declined, newest first. Their author reaches each one
   by its public address; this is the list their own profile shows.

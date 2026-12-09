@@ -14,6 +14,24 @@ defmodule PnyxWeb.AdminLive.ApprovalsTest do
     user
   end
 
+  # Invented identities: the author's name is what the page sorts and shows.
+  defp waiting_member!(name) do
+    user = user_fixture(%{}, %{name: name})
+    {:ok, user} = Accounts.update_role(user, "waiting_list")
+    user
+  end
+
+  defp approved_member!(name) do
+    user = user_fixture(%{}, %{name: name})
+    {:ok, user} = Accounts.update_role(user, "user")
+    user
+  end
+
+  defp position_of(html, id) do
+    {position, _length} = :binary.match(html, id)
+    position
+  end
+
   describe "access control" do
     test "redirects a member (authenticated) home with an operator-needed flash", %{conn: conn} do
       conn = log_in_as_user(conn)
@@ -32,8 +50,14 @@ defmodule PnyxWeb.AdminLive.ApprovalsTest do
       conn = log_in_as_admin(conn)
       {:ok, view, html} = live(conn, ~p"/admin/approvals")
 
-      assert has_element?(view, "h1", "Membership Approvals")
-      assert html =~ "Nothing waiting for approval."
+      assert has_element?(view, "h1", "Membership")
+      # The operator is the only account here, and an operator is a member:
+      # nothing waits, and the member list carries the operator.
+      assert html =~ "No accounts are waiting for approval."
+      assert has_element?(view, "#membership-members")
+      # The queue's display name (owner ruling 2026-12-08); the link keeps
+      # its own page address.
+      assert has_element?(view, "a[href='/admin/uncategorized']", "Uncategorized Questions →")
     end
 
     test "the uncategorized surface links to the approval worklist", %{conn: conn} do
@@ -166,7 +190,9 @@ defmodule PnyxWeb.AdminLive.ApprovalsTest do
 
       html = view |> element("#approve-#{user.id}") |> render_click()
       assert html =~ "Approved"
-      refute has_element?(view, "#approval-#{user.id}")
+      # The account stays on the page as a member, without the buttons.
+      refute has_element?(view, "#approve-#{user.id}")
+      assert has_element?(view, "#approval-status-#{user.id}", "Member")
 
       approved = Accounts.get_user!(user.id)
       assert approved.role == "user"
@@ -271,6 +297,113 @@ defmodule PnyxWeb.AdminLive.ApprovalsTest do
 
       # The handler guard refused: the target is untouched.
       assert Accounts.get_user!(target.id).role == "waiting_list"
+    end
+  end
+  # Owner instruction 2026-12-08: the page lists every account except a
+  # blocked one, waiting accounts first, then the members in alphabetical
+  # order. Alphabetic order is case-insensitive and follows the display
+  # name where the account has one.
+  describe "the membership list" do
+    setup %{conn: conn} do
+      %{conn: log_in_as_admin(conn)}
+    end
+
+    test "a waiting account is listed above an approved account whose name sorts earlier",
+         %{conn: conn} do
+      approved = approved_member!("Aaron Ashworth")
+      waiting = waiting_member!("Zoe Zeller")
+
+      {:ok, _view, html} = live(conn, ~p"/admin/approvals")
+
+      assert position_of(html, "approval-#{waiting.id}") <
+               position_of(html, "approval-#{approved.id}")
+
+      assert position_of(html, "membership-waiting") < position_of(html, "membership-members")
+    end
+
+    test "the waiting group is alphabetical without regard to letter case", %{conn: conn} do
+      lower = waiting_member!("alice Ashby")
+      upper = waiting_member!("Zebra Zeller")
+
+      {:ok, _view, html} = live(conn, ~p"/admin/approvals")
+
+      # A byte comparison would put Zebra first; the page does not.
+      assert position_of(html, "approval-#{lower.id}") < position_of(html, "approval-#{upper.id}")
+    end
+
+    test "an approved account is listed as a member with no approve or deny button", %{
+      conn: conn
+    } do
+      member = approved_member!("Bella Bright")
+
+      {:ok, view, _html} = live(conn, ~p"/admin/approvals")
+
+      assert has_element?(view, "#approval-#{member.id}")
+      assert has_element?(view, "#approval-status-#{member.id}", "Member")
+      refute has_element?(view, "#approve-#{member.id}")
+      refute has_element?(view, "#deny-#{member.id}")
+    end
+
+    test "a blocked account does not appear", %{conn: conn} do
+      {:ok, blocked} = Accounts.update_role(user_fixture(), "blocked")
+
+      {:ok, view, html} = live(conn, ~p"/admin/approvals")
+
+      refute has_element?(view, "#approval-#{blocked.id}")
+      refute html =~ blocked.email
+    end
+
+    test "the waiting count is the one the Admin page shows", %{conn: conn} do
+      waiting_member!("Cara Croft")
+      waiting_member!("Dana Doyle")
+      approved_member!("Eli Eastman")
+
+      {:ok, view, _html} = live(conn, ~p"/admin/approvals")
+      assert Accounts.count_waiting_list_users() == 2
+      assert view |> element("#membership-waiting-count") |> render() =~ "2"
+
+      {:ok, admin_view, _html} = live(conn, ~p"/admin")
+
+      [_, admin_number] =
+        Regex.run(
+          ~r/<span id="membership-approvals-count"[^>]*>\s*(\d+)\s*<\/span>/,
+          admin_view |> render()
+        )
+
+      [_, page_number] =
+        Regex.run(
+          ~r/<span id="membership-waiting-count">\s*(\d+)\s*<\/span>/,
+          view |> render()
+        )
+
+      assert admin_number == page_number
+      assert page_number == "2"
+    end
+
+    test "an approve click moves the account into the alphabetical member list", %{conn: conn} do
+      early = approved_member!("Bella Bright")
+      waiting = waiting_member!("Abigail Ashby")
+
+      {:ok, view, _html} = live(conn, ~p"/admin/approvals")
+
+      assert has_element?(view, "#approve-#{waiting.id}")
+      render_click(view, "approve", %{"id" => to_string(waiting.id)})
+
+      html = render(view)
+      assert html =~ "Approved"
+
+      refute has_element?(view, "#approve-#{waiting.id}")
+      refute has_element?(view, "#membership-waiting")
+      assert has_element?(view, "#approval-status-#{waiting.id}", "Member")
+
+      # Abigail sorts before Bella, and both sit in the member list.
+      assert position_of(html, "membership-members") <
+               position_of(html, "approval-#{waiting.id}")
+
+      assert position_of(html, "approval-#{waiting.id}") <
+               position_of(html, "approval-#{early.id}")
+
+      assert Accounts.get_user!(waiting.id).role == "user"
     end
   end
 end

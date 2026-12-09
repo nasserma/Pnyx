@@ -70,6 +70,16 @@ config :pnyx,
     System.get_env("INSTANCE_TIME_ZONE")
   )
 
+# The cadence of the email to operators (owner ruling 2026-12-08): "daily"
+# or "weekly", weekly when unset. The run follows the instance's time zone
+# like the email about questions (Pnyx.Workers.OperatorEmailWorker); a value
+# that is neither word stops the boot.
+config :pnyx,
+  :operator_email_frequency,
+  Pnyx.Workers.OperatorEmailWorker.frequency_from_env(
+    System.get_env("OPERATOR_EMAIL_FREQUENCY")
+  )
+
 if feature_flags_env = System.get_env("FEATURE_FLAGS") do
   config :pnyx,
          :feature_flags,

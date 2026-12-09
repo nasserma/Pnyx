@@ -60,7 +60,7 @@ defmodule PnyxWeb.StatementLive.Index.HallNav do
     if Enum.any?(@featured_halls, fn hall_pill -> hall_slug(hall_pill) == hall_name end) do
       @featured_halls
     else
-      [{hall_name, StringUtils.titleize_hall(hall_name)} | @featured_halls]
+      [{hall_name, StringUtils.category_label(hall_name)} | @featured_halls]
     end
   end
 

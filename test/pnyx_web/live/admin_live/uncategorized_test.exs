@@ -38,7 +38,8 @@ defmodule PnyxWeb.AdminLive.UncategorizedTest do
       conn = log_in_as_admin(conn)
       {:ok, view, html} = live(conn, ~p"/admin/uncategorized")
 
-      assert has_element?(view, "h1", "Uncategorized")
+      assert has_element?(view, "h1", "Uncategorized Questions")
+      assert page_title(view) =~ "Uncategorized Questions"
       assert html =~ "Nothing waiting for review."
     end
   end

@@ -5,6 +5,7 @@ defmodule PnyxWeb.StatementLive.HallsInputComponent do
 
   alias Pnyx.Accounts.Permissions
   alias Pnyx.Halls
+  alias Pnyx.Tools.StringUtils
 
   @impl true
   def render(assigns) do
@@ -47,7 +48,7 @@ defmodule PnyxWeb.StatementLive.HallsInputComponent do
             <%= if hall_name == @main_hall do %>
               <.icon name="hero-star-solid" class="h-3 w-3 text-indigo-500" />
             <% end %>
-            {String.replace(hall_name, "-", " ")}
+            {StringUtils.category_label(hall_name)}
             <button
               type="button"
               phx-click="remove_hall"
@@ -61,16 +62,46 @@ defmodule PnyxWeb.StatementLive.HallsInputComponent do
         <% end %>
       </div>
 
-      <div class="flex gap-2">
+      <div
+        :if={@hall_choices != []}
+        id="hall-choices"
+        role="group"
+        aria-label="Categories"
+        class="flex flex-wrap gap-2"
+      >
+        <button
+          :for={hall <- @hall_choices}
+          type="button"
+          id={"hall-choice-#{hall.name}"}
+          phx-click="toggle_hall"
+          phx-value-hall={hall.name}
+          phx-target={@myself}
+          aria-pressed={to_string(hall.name in @selected_halls)}
+          class={[
+            "rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset cursor-pointer",
+            if(hall.name in @selected_halls,
+              do: "bg-indigo-50 text-indigo-700 ring-indigo-500/20",
+              else: "bg-white text-gray-600 ring-gray-300 hover:bg-gray-50"
+            )
+          ]}
+        >
+          {StringUtils.category_label(hall.name)}
+        </button>
+      </div>
+
+      <%!-- Creating a category is the operator's work: the name typed here is
+      attached to the question and becomes a hall when the operator saves it. --%>
+      <div :if={@can_create_hall?} class="flex gap-2">
         <div class="relative flex-grow">
           <div class="flex gap-2">
             <div class="relative flex-grow">
+              <label for="hall-search-input" class="sr-only">New category name</label>
               <input
                 type="text"
                 id="hall-search-input"
                 value={@typed_value}
                 name="value"
-                placeholder="Type to search categories..."
+                placeholder="New category name..."
                 autocomplete="off"
                 phx-change="suggest"
                 phx-keydown="handle_key"
@@ -108,7 +139,7 @@ defmodule PnyxWeb.StatementLive.HallsInputComponent do
               id="add-hall-button"
               phx-click="add_typed_hall"
               phx-target={@myself}
-              class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:ring-indigo-600"
             >
               Add
             </button>
@@ -116,9 +147,53 @@ defmodule PnyxWeb.StatementLive.HallsInputComponent do
         </div>
       </div>
 
-      <p :if={@no_match?} id="no-matching-category-hint" class="text-xs text-amber-700">
+      <p :if={@can_create_hall? and @no_match?} id="no-matching-category-hint" class="text-xs text-amber-700">
         No matching category — pick Uncategorized.
       </p>
+
+      <div
+        :if={@category_request?}
+        id="category-request-block"
+        class="border-t border-gray-100 pt-3"
+      >
+        <label
+          for="requested-category-input"
+          class="block text-sm font-medium text-gray-700"
+        >
+          Requested category
+        </label>
+        <p class="text-xs text-gray-500 mb-1">
+          If no category fits, type the name you would want and press Request.
+          The question is posed in Uncategorized and the name is passed to the
+          operators.
+        </p>
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="requested-category-input"
+            name="statement[requested_category]"
+            autocomplete="off"
+            maxlength="80"
+            aria-describedby="requested-category-hint"
+            class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+          />
+          <button
+            type="submit"
+            id="request-category-button"
+            name="statement[intent]"
+            value="request"
+            class="rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:ring-indigo-600 whitespace-nowrap"
+          >
+            Request
+          </button>
+        </div>
+        <p id="requested-category-hint" class="sr-only">
+          The question is posed in Uncategorized when you press Request.
+        </p>
+        <p :if={@request_error} id="requested-category-error" class="text-xs text-red-600 mt-1">
+          {@request_error}
+        </p>
+      </div>
 
       <%= for {field, _} <- @form.errors do %>
         <div class="text-sm text-red-600">
@@ -146,7 +221,10 @@ defmodule PnyxWeb.StatementLive.HallsInputComponent do
       |> assign(
         current_user: current_user,
         can_create_hall?: Permissions.can_create_hall?(current_user),
+        category_request?: Map.get(assigns, :category_request?, false),
+        request_error: Map.get(assigns, :request_error),
         uncategorized_hall: Halls.uncategorized_hall(),
+        hall_choices: hall_choices(),
         selected_halls: selected_halls,
         main_hall: main_hall,
         uncategorized_selected?: Halls.uncategorized_hall() in selected_halls,
@@ -160,12 +238,21 @@ defmodule PnyxWeb.StatementLive.HallsInputComponent do
     {:ok, socket}
   end
 
+  # Every configured category is offered as a choice: the instance carries
+  # few enough of them to fit on the screen, so there is nothing to search.
+  # `uncategorized` is the escape hatch and has its own chip; `all` is the
+  # virtual whole-site feed, not a category.
+  defp hall_choices do
+    Halls.list_halls(order_by: [asc: :name])
+    |> Enum.reject(fn hall -> hall.name in ["all", Halls.uncategorized_hall()] end)
+  end
+
   @impl true
   def handle_event("suggest", %{"value" => prefix}, socket) do
     matches =
       if prefix != "" do
         Halls.list_halls(name_contains: prefix)
-        |> Enum.map(fn hall -> {hall.name, String.replace(hall.name, "-", " ")} end)
+        |> Enum.map(fn hall -> {hall.name, StringUtils.category_label(hall.name)} end)
       else
         []
       end
@@ -218,6 +305,14 @@ defmodule PnyxWeb.StatementLive.HallsInputComponent do
     {:noreply, add_hall(socket, match)}
   end
 
+  def handle_event("toggle_hall", %{"hall" => hall}, socket) do
+    if hall in socket.assigns.selected_halls do
+      {:noreply, remove_hall(socket, hall)}
+    else
+      {:noreply, add_hall(socket, hall)}
+    end
+  end
+
   def handle_event("add_typed_hall", _params, %{assigns: %{typed_value: ""}} = socket) do
     {:noreply, socket}
   end
@@ -231,24 +326,7 @@ defmodule PnyxWeb.StatementLive.HallsInputComponent do
   end
 
   def handle_event("remove_hall", %{"hall" => hall}, socket) do
-    selected_halls = List.delete(socket.assigns.selected_halls, hall)
-
-    # If we removed the main hall, set the first remaining hall as main
-    main_hall =
-      if socket.assigns.main_hall == hall do
-        List.first(selected_halls)
-      else
-        socket.assigns.main_hall
-      end
-
-    {:noreply,
-     assign(socket,
-       selected_halls: selected_halls,
-       main_hall: main_hall,
-       matches: [],
-       uncategorized_selected?: socket.assigns.uncategorized_hall in selected_halls,
-       uncategorized_main?: main_hall == socket.assigns.uncategorized_hall
-     )}
+    {:noreply, remove_hall(socket, hall)}
   end
 
   def handle_event("set_main_hall", %{"hall" => hall}, socket) do
@@ -259,15 +337,35 @@ defmodule PnyxWeb.StatementLive.HallsInputComponent do
      )}
   end
 
+  defp remove_hall(socket, hall) do
+    selected_halls = List.delete(socket.assigns.selected_halls, hall)
+
+    # If we removed the main hall, set the first remaining hall as main
+    main_hall =
+      if socket.assigns.main_hall == hall do
+        List.first(selected_halls)
+      else
+        socket.assigns.main_hall
+      end
+
+    assign(socket,
+      selected_halls: selected_halls,
+      main_hall: main_hall,
+      matches: [],
+      uncategorized_selected?: socket.assigns.uncategorized_hall in selected_halls,
+      uncategorized_main?: main_hall == socket.assigns.uncategorized_hall
+    )
+  end
+
   # Admins keep free-text hall creation: they curate the instance taxonomy.
   defp submit_typed_value(%{assigns: %{can_create_hall?: true}} = socket, value) do
     add_hall(socket, normalize_typed_hall(value))
   end
 
-  # Members may only attach a hall that already exists, plus the
-  # uncategorized escape hatch. Anything else is not minted; the form hints
-  # at uncategorized instead, so admin review of that queue stays the demand
-  # signal for a new category.
+  # Members choose from the configured categories and the uncategorized
+  # escape hatch. Anything else is not minted: the requested-category field
+  # records the name they would want, so the operator review of that demand
+  # signal is the way a new category comes about.
   defp submit_typed_value(socket, value) do
     hall = normalize_typed_hall(value)
 

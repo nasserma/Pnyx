@@ -1,6 +1,7 @@
 defmodule PnyxWeb.StatementLive.NewFormComponent do
   use PnyxWeb, :live_component
 
+  alias Pnyx.Halls
   alias Pnyx.Statements
   alias Pnyx.Statements.Statement
   alias PnyxWeb.StatementLive.HallsInputComponent
@@ -41,6 +42,8 @@ defmodule PnyxWeb.StatementLive.NewFormComponent do
             id="halls-input"
             form={@form}
             current_user={@current_user}
+            category_request?={true}
+            request_error={@request_error}
           />
 
           <div class="mt-4">
@@ -95,6 +98,7 @@ defmodule PnyxWeb.StatementLive.NewFormComponent do
      socket
      |> assign(assigns)
      |> assign(:voting_period_choices, Statements.voting_period_choices())
+     |> assign(:request_error, nil)
      |> assign_form(changeset)
      |> assign(statement: statement)}
   end
@@ -132,24 +136,23 @@ defmodule PnyxWeb.StatementLive.NewFormComponent do
   # passed on: the author comes from the signed-in user, never from the
   # params, and the halls go through the same member filtering as a
   # directly posted form.
+  #
+  # The Request button submits the same form with `intent` set to `request`:
+  # the question is posed in Uncategorized and the category name the member
+  # typed is recorded for the operators. A request cannot be attached to
+  # anyone else's question because the question is created here, for the
+  # signed-in member, in the same transaction as the request.
   def handle_event("save", %{"statement" => statement_params}, socket) do
+    case statement_params["intent"] do
+      "request" -> save_with_category_request(socket, statement_params)
+      _other -> save_question(socket, statement_params)
+    end
+  end
+
+  defp save_question(socket, statement_params) do
     %{assigns: %{current_user: current_user}} = socket
 
-    user_id =
-      case current_user do
-        nil -> nil
-        _ -> current_user.id
-      end
-
-    attrs = %{
-      "title" => statement_params["title"],
-      "halls" => statement_params["halls"] || [],
-      "main_hall" => statement_params["main_hall"],
-      "voting_period_weeks" => statement_params["voting_period_weeks"],
-      "user_id" => user_id
-    }
-
-    case Statements.create_statement(attrs, current_user) do
+    case Statements.create_statement(question_attrs(statement_params, current_user), current_user) do
       {:ok, statement} ->
         notify_parent({:put_flash, :info, created_flash(statement)})
 
@@ -159,6 +162,55 @@ defmodule PnyxWeb.StatementLive.NewFormComponent do
         changeset = Map.put(changeset, :action, :validate)
         {:noreply, assign_form(socket, changeset)}
     end
+  end
+
+  defp save_with_category_request(socket, statement_params) do
+    %{assigns: %{current_user: current_user}} = socket
+    requested = Halls.normalize_category_request(statement_params["requested_category"])
+
+    if requested == "" do
+      {:noreply,
+       assign(socket,
+         request_error: "Enter the name of the category you would like to request."
+       )}
+    else
+      case Halls.create_statement_with_category_request(
+             question_attrs(statement_params, current_user),
+             current_user,
+             requested
+           ) do
+        {:ok, statement} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, "Your requested category has been passed to the operators.")
+           |> redirect(to: ~p"/question/#{statement.public_number}")}
+
+        {:error, %Ecto.Changeset{} = changeset} ->
+          {:noreply, assign_form(socket, Map.put(changeset, :action, :validate))}
+
+        {:error, _reason} ->
+          {:noreply,
+           assign(socket,
+             request_error: "The request could not be recorded. Try again."
+           )}
+      end
+    end
+  end
+
+  defp question_attrs(statement_params, current_user) do
+    user_id =
+      case current_user do
+        nil -> nil
+        _ -> current_user.id
+      end
+
+    %{
+      "title" => statement_params["title"],
+      "halls" => statement_params["halls"] || [],
+      "main_hall" => statement_params["main_hall"],
+      "voting_period_weeks" => statement_params["voting_period_weeks"],
+      "user_id" => user_id
+    }
   end
 
   # A question that closely resembles an earlier one waits for an

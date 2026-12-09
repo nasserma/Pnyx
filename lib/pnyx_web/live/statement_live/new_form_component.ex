@@ -32,7 +32,7 @@ defmodule PnyxWeb.StatementLive.NewFormComponent do
               field={@form[:title]}
               type="text"
               maxlength="150"
-              placeholder="E.g. Build a CERN for AI"
+              placeholder="E.g. Should the organization adopt a four-day work week?"
               class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
             />
           </div>

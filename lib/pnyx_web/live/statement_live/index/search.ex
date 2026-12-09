@@ -6,6 +6,7 @@ defmodule PnyxWeb.StatementLive.Index.Search do
   use Phoenix.VerifiedRoutes, endpoint: PnyxWeb.Endpoint, router: PnyxWeb.Router
 
   alias PnyxWeb.StatementLive.Index.Search
+  alias Pnyx.Tools.StringUtils
   alias Pnyx.Opinions.Opinion
 
   defdelegate author_path(path), to: PnyxWeb.AuthorLive.Show, as: :author_path
@@ -91,7 +92,7 @@ defmodule PnyxWeb.StatementLive.Index.Search do
           <%= for hall <- @halls do %>
             <tr>
               <td class="py-4 border-b border-gray-200">
-                <a href={~p"/h/#{hall.name}"} phx-no-format>h/<.highlight text={hall.name} terms={@parsed_terms}/></a>
+                <a href={~p"/h/#{hall.name}"} phx-no-format>h/<.highlight text={StringUtils.category_label(hall.name)} terms={@parsed_terms}/></a>
               </td>
             </tr>
           <% end %>

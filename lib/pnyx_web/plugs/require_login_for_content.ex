@@ -60,6 +60,9 @@ defmodule PnyxWeb.Plugs.RequireLoginForContent do
     "/about",
     "/faq",
     "/contact",
+    # The app descriptor: the Pnyx Participate app reads it from an
+    # unauthenticated first open, so the wall must not bounce it.
+    "/manifest.webmanifest",
     # An incomplete provider account (no confirmed email yet) is sent to the
     # completion surface by the browser pipeline; the wall must not bounce it
     # to the waiting-list notice on the way.

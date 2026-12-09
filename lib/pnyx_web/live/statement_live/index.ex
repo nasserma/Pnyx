@@ -12,6 +12,7 @@ defmodule PnyxWeb.StatementLive.Index do
   alias Pnyx.Votes
   alias Pnyx.Statements
   alias Pnyx.Statements.Statement
+  alias Pnyx.Tools.StringUtils
   alias PnyxWeb.StatementLive.Index.HallHero
   alias PnyxWeb.StatementLive.Index.HallNav
   alias PnyxWeb.StatementLive.NewFormComponent

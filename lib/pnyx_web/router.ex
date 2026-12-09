@@ -63,6 +63,10 @@ defmodule PnyxWeb.Router do
     get("/about", PageController, :about)
     get("/faq", PageController, :faq)
 
+    # The app descriptor: public on purpose, because the Pnyx Participate
+    # app reads it before any member signs in.
+    get("/manifest.webmanifest", ManifestController, :show)
+
     # Help for signed-in members (owner ruling 2026-12-06). Deliberately NOT
     # in RequireLoginForContent's allowlist: a signed-out visitor is sent to
     # /log_in with /help stashed as the return address, so the page opens on

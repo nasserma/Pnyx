@@ -36,6 +36,16 @@ defmodule PnyxWeb.StatementLiveSearchTest do
       # but simpler is to check if author is listed)
       assert html =~ "Isaac <b>Asimov</b>"
     end
+
+    test "the halls tab shows the capitalised category name", %{conn: conn} do
+      conn = log_in_as_user(conn)
+      statement = statement_fixture(title: "Health hall question")
+      {:ok, _} = Pnyx.HallsStatements.sync!(statement.id, %{main_tag: "health", other_tags: []})
+
+      {:ok, _view, html} = live(conn, ~p"/explore?search=health&tab=halls", on_error: :warn)
+
+      assert html =~ "h/<span><b>Health</b></span>"
+    end
   end
 
   describe "StatementLive search via /explore params" do

@@ -8,7 +8,7 @@
     <div class="space-y-6">
       <section :for={hall <- @question_outline} aria-labelledby={"outline-hall-#{hall.id}"}>
         <h3 id={"outline-hall-#{hall.id}"} class="text-base font-semibold text-gray-900">
-          <.link href={~p"/h/#{hall.name}"} class="hover:text-indigo-600">{hall.name}</.link>
+          <.link href={~p"/h/#{hall.name}"} class="hover:text-indigo-600">{StringUtils.category_label(hall.name)}</.link>
         </h3>
         <ul class="mt-2 ml-4 space-y-1 border-l border-gray-200 pl-4">
           <li :for={statement <- hall.statements} class="text-sm">

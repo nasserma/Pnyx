@@ -6,6 +6,9 @@ defmodule PnyxWeb.WebAppManifestTest do
   """
   use PnyxWeb.ConnCase, async: true
 
+  alias Pnyx.Oidc.Provider
+  alias Pnyx.Repo
+
   @theme_colour "#4f46e5"
   @background_colour "#ffffff"
 
@@ -27,6 +30,34 @@ defmodule PnyxWeb.WebAppManifestTest do
       assert manifest["display"] == "standalone"
       assert manifest["theme_color"] == @theme_colour
       assert manifest["background_color"] == @background_colour
+    end
+
+    test "lists no sign-in hosts when no provider is enabled", %{conn: conn} do
+      assert manifest(conn)["auth_hosts"] == []
+    end
+
+    test "lists the hosts of the enabled sign-in providers, and only those", %{conn: conn} do
+      insert_provider(name: "orcid", issuer: "https://orcid.org", enabled: true)
+      insert_provider(name: "second", issuer: "https://id.example.org", enabled: true)
+      insert_provider(name: "disabled", issuer: "https://off.example.org", enabled: false)
+
+      assert manifest(conn)["auth_hosts"] == ["id.example.org", "orcid.org"]
+    end
+
+    test "skips a provider whose issuer carries no host, without failing the manifest", %{conn: conn} do
+      # The changeset refuses an issuer that is not a bare origin, so this
+      # row cannot come from the operator surface; it covers rows written
+      # before that guard, read straight through the schema.
+      {:ok, _} =
+        Repo.insert(%Provider{
+          name: "legacy",
+          issuer: "not an address",
+          client_id: "APP-TEST"
+        })
+
+      insert_provider(name: "orcid", issuer: "https://orcid.org", enabled: true)
+
+      assert manifest(conn)["auth_hosts"] == ["orcid.org"]
     end
 
     test "points at a 192 and a 512 png icon, each usable any way and maskable", %{conn: conn} do
@@ -88,5 +119,17 @@ defmodule PnyxWeb.WebAppManifestTest do
     |> get(~p"/manifest.webmanifest")
     |> Map.fetch!(:resp_body)
     |> Jason.decode!()
+  end
+
+  defp insert_provider(attrs) do
+    {:ok, provider} =
+      Pnyx.Oidc.create_provider(
+        Map.merge(
+          %{name: "test-provider", issuer: "https://id.example.org", client_id: "APP-TEST"},
+          Map.new(attrs)
+        )
+      )
+
+    provider
   end
 end

@@ -30,9 +30,15 @@
     <%= cond do %>
       <% Permissions.can_edit_statement?(@statement, @current_user) && Statement.open?(@statement) &&
            @edit_locked -> %>
-        <span id="question-text-locked" class="text-sm text-gray-600 max-w-xs text-right">
-          This question's text can no longer be changed because votes or positions exist.
-        </span>
+        <button
+          id="question-text-locked"
+          type="button"
+          disabled
+          title="This question's text can no longer be changed because votes or positions exist."
+          class="pl-2 text-gray-400 cursor-not-allowed"
+        >
+          Edit
+        </button>
       <% Permissions.can_edit_statement?(@statement, @current_user) && Statement.open?(@statement) -> %>
         <.link patch={~p"/question/#{@statement.public_number}/show/edit"} phx-click={JS.push_focus()} class="pl-2">
           Edit

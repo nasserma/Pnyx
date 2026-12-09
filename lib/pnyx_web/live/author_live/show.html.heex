@@ -434,7 +434,7 @@
         end
       }"}
     >
-      {hall_name} ({num_votes})
+      {StringUtils.category_label(hall_name)} ({num_votes})
       <%= if hall_name == @hall_name do %>
         <span class="ml-1">×</span>
       <% end %>

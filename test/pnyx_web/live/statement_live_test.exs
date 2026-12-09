@@ -102,6 +102,18 @@ defmodule PnyxWeb.StatementLiveTest do
       assert home_html =~ "3 open questions."
     end
 
+    test "the questions-by-topic outline shows capitalised category names", %{conn: conn} do
+      conn = log_in_as_user(conn)
+      statement = statement_fixture(%{title: "Outline question"})
+      {:ok, _} = HallsStatements.sync!(statement.id, %{main_tag: "health", other_tags: []})
+      fill_statement_with_quotes(statement.id)
+
+      {:ok, view, html} = live(conn, ~p"/explore")
+
+      assert has_element?(view, "h3 a[href='/h/health']", "Health")
+      refute html =~ ">health<"
+    end
+
     test "min_opinions query param includes zero-opinion statements", %{conn: conn} do
       conn = log_in_as_user(conn)
       statement = statement_fixture(%{title: "Zero opinion home card"})
@@ -940,13 +952,16 @@ defmodule PnyxWeb.StatementLiveTest do
       statement: statement
     } do
       # 2026-10-13 owner ruling: the add-quote surface (Pnyx-sourced-
-      # quote artifact) is retired; the header keeps Share only.
+      # quote artifact) is retired. 2026-12-08 owner ruling: the layout's
+      # top Share bar is removed too; the question page keeps its own
+      # "Share this question with other members" bar with Copy link.
       conn = log_in_as_admin(conn)
 
       {:ok, show_live, html} = live(conn, ~p"/question/#{statement.public_number}")
 
-      assert html =~ "Share"
+      assert html =~ "Share this question with other members"
       assert html =~ "data-copy-current-url"
+      refute html =~ "Share: copy page URL"
       refute html =~ "Add quotes with AI"
       refute html =~ "Find quotes"
       refute html =~ "Biased? Add more"
@@ -2193,7 +2208,7 @@ defmodule PnyxWeb.StatementLiveTest do
       %{author: author, statement: statement}
     end
 
-    test "the author sees Edit before any participation and the locked sentence after a vote", %{
+    test "the author sees Edit before any participation and a disabled Edit with the reason after a vote", %{
       conn: conn,
       author: author,
       statement: statement
@@ -2218,7 +2233,7 @@ defmodule PnyxWeb.StatementLiveTest do
       {:ok, show_live, html} = live(conn, ~p"/question/#{statement.public_number}")
 
       refute has_element?(show_live, "a", "Edit")
-      assert has_element?(show_live, "#question-text-locked")
+      assert has_element?(show_live, "#question-text-locked:disabled", "Edit")
 
       assert html =~
                "This question&#39;s text can no longer be changed because votes or positions exist."
